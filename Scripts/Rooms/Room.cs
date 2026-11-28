@@ -154,6 +154,8 @@ public partial class Room : Node2D
 		BuildRoomCamera();
 		GameStateManager.Instance?.RegisterRoom(this);
 		GameStateManager.Instance?.RegisterLevel(_levelNumber);
+		AudioManager.Instance?.StopLoopingSfx();
+		AudioManager.Instance?.PlayRoomMusic(_levelNumber, SceneFilePath);
 
 		foreach (Entity entity in _entities.ToArray()) entity.EnterRoom(this);   // Player is placed at the start
 
@@ -209,6 +211,8 @@ public partial class Room : Node2D
 	}
 
 	protected virtual bool CanCompleteRoom() => true;
+
+	public virtual bool IsOnGlassAt(Vector2 worldPosition) => false;
 
 	public override void _Process(double delta)
 	{
@@ -273,6 +277,11 @@ public partial class Room : Node2D
 	public override void _EnterTree()
 	{
 		Scale = Vector2.One * SCALE_FACTOR;
+	}
+
+	public override void _ExitTree()
+	{
+		AudioManager.Instance?.StopLoopingSfx();
 	}
 
 	public override void _Draw()

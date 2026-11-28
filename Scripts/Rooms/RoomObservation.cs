@@ -45,6 +45,7 @@ public partial class RoomObservation : Room
         LevelNumber = 5; NextLevelPath = "res://Scenes/Rooms/Room06Business.tscn";
         MaxCaptureSeconds = 8f; EchoLifetimeSeconds = 15f; LoopReplay = false;
         ExitLockedHint = "STILL SHUT - PRESS THE SECURITY CONSOLE, THEN SHUT ALL THREE STEAM VALVES";
+        IntroDialogueId = "level5_glass_lock";
         base._Ready();
         if (Dialogue != null) Dialogue.DialogueEnded += OnDialogueEnded;
     }
@@ -72,7 +73,7 @@ public partial class RoomObservation : Room
         for (int row = 0; row < 4; row++)
             for (int col = 0; col < 7; col++)
                 _glass.Add(Add(new CrackingGlassTile { Size = S(48f, 33f) }, $"Glass_{row}_{col}", P(288f + 49f * col, 214f + 34f * row)));
-        _consoleA = Add(new Switch { StaysOn = false, RequiredHoldSeconds = 0f, RequireHeldInteraction = true }, "ConsoleA", P(320f, 200f));
+        _consoleA = Add(new Switch { StaysOn = true }, "ConsoleA", P(320f, 200f));
         _consoleB = Add(new Switch { StaysOn = true }, "ConsoleB", P(540f, 200f));
         _consoleC = Add(new Switch { StaysOn = true }, "ConsoleC", P(578f, 200f));
 
@@ -168,13 +169,16 @@ public partial class RoomObservation : Room
     public override void _PhysicsProcess(double delta)
     {
         base._PhysicsProcess(delta);
+        // Record A's timestamp FIRST so the B/C ordering guards see it on the same frame
+        // that Echo (or the player) activates A. Without this, B gets incorrectly reset the
+        // very frame A is pressed because _aActivatedAt hadn't been written yet.
+        if (_consoleA?.IsActivated == true && _aActivatedAt < 0f) _aActivatedAt = LoopClock;
         // The rhythm counts only in order, and B and C latch on when they are pressed. A console
         // pressed out of turn would sit there lit and never give the sequence the rising edge it is
         // waiting for, so the lock could never be finished at all. It lets go again instead, and she
         // can walk back and retry the order.
         if (_consoleB?.IsActivated == true && _aActivatedAt < 0f) _consoleB.ResetState();
         if (_consoleC?.IsActivated == true && _bActivatedAt < 0f) _consoleC.ResetState();
-        if (_consoleA?.IsActivated == true && _aActivatedAt < 0f) _aActivatedAt = LoopClock;
         if (_consoleB?.IsActivated == true && !_bWasActive && _aActivatedAt >= 0f) _bActivatedAt = LoopClock;
         if (_consoleC?.IsActivated == true && !_cWasActive && _bActivatedAt >= 0f) _cActivatedAt = LoopClock;
         _bWasActive = _consoleB?.IsActivated == true; _cWasActive = _consoleC?.IsActivated == true;
@@ -226,6 +230,14 @@ public partial class RoomObservation : Room
 
         _conduitIntroPlayed = true;
         Dialogue?.StartDialogue("level5_conduit");
+    }
+
+    public override bool IsOnGlassAt(Vector2 worldPosition)
+    {
+        foreach (CrackingGlassTile tile in _glass)
+            if (!tile.IsShattered && tile.Bounds.HasPoint(worldPosition))
+                return true;
+        return false;
     }
 
     private void CheckGlassFall()

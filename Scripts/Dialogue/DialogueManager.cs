@@ -94,13 +94,11 @@ public partial class DialogueManager : Node
 	private const int NameFontSize = 17;
 	private const float NameBoxHeight = 38f;
 	private static readonly Vector2 PortraitFigureSize = new(1320f, 1720f);
-	private static readonly Vector2 PortraitFigureOrigin = new(160f, 75f);
-	private static readonly Vector2 FragmentToastPosition = new(20f, 190f);
-	private static readonly Vector2 FragmentToastSize = new(652f, 44f); /*original size: 852f, 44f*/
+	private static readonly Vector2 PortraitFigureOrigin = new(-120f, 60f);
 	private static readonly Dictionary<string, Vector2> PortraitOrigins = new()
 	{
 		["Aionia Avgerinos"] = PortraitFigureOrigin,
-		["Mochizuki Yoruka"] = new(225f, 55f),
+		["Mochizuki Yoruka"] = new(-120f, 40f),
 		["Adellaine Moriarty"] = PortraitFigureOrigin,
 		["Hesiod Moriarty"] = PortraitFigureOrigin,
 		["Felix Lasarewitch"] = PortraitFigureOrigin
@@ -597,8 +595,16 @@ public partial class DialogueManager : Node
 		BuildControlsBar();
 		BuildChoicesOverlay(mainFont);
 
-		// The toast sits above the frame, clear of the portrait plate beside it.
-		_toastLabel = new Label { Position = FragmentToastPosition, Size = FragmentToastSize, HorizontalAlignment = HorizontalAlignment.Left, AutowrapMode = TextServer.AutowrapMode.WordSmart, Visible = false };
+		// The toast is anchored to the top-right corner of the screen.
+		_toastLabel = new Label { HorizontalAlignment = HorizontalAlignment.Right, AutowrapMode = TextServer.AutowrapMode.WordSmart, Visible = false };
+		_toastLabel.AnchorLeft = 1f;
+		_toastLabel.AnchorRight = 1f;
+		_toastLabel.AnchorTop = 0f;
+		_toastLabel.AnchorBottom = 0f;
+		_toastLabel.OffsetLeft = -460f;
+		_toastLabel.OffsetRight = -16f;
+		_toastLabel.OffsetTop = 16f;
+		_toastLabel.OffsetBottom = 80f;
 		if (mainFont != null) _toastLabel.AddThemeFontOverride("font", mainFont);
 		_toastLabel.AddThemeColorOverride("font_color", new Color(1f, 0.9f, 0.4f));
 		_toastLabel.AddThemeColorOverride("font_outline_color", Colors.Black);

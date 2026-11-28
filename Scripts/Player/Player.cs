@@ -1,372 +1,381 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using Godot;
 
 public partial class Player : Entity
 {
-    #region Signals
-    [Signal] public delegate void LivesChangedEventHandler(int lives);
-    [Signal] public delegate void PlayerDiedEventHandler();
-    [Signal] public delegate void PlayerInteractedEventHandler(bool foundTarget);
-    [Signal] public delegate void LoopStartedEventHandler();
-    [Signal] public delegate void LoopEndedEventHandler(int frameCount);
-    [Signal] public delegate void GameOverEventHandler();
-    #endregion
+	#region Signals
+	[Signal] public delegate void LivesChangedEventHandler(int lives);
+	[Signal] public delegate void PlayerDiedEventHandler();
+	[Signal] public delegate void PlayerInteractedEventHandler(bool foundTarget);
+	[Signal] public delegate void LoopStartedEventHandler();
+	[Signal] public delegate void LoopEndedEventHandler(int frameCount);
+	[Signal] public delegate void GameOverEventHandler();
+	#endregion
 
-    #region Private state
-    private const string FrontSpritePath = "res://Assets/Characters/player_front.png";
-    private const string BackSpritePath = "res://Assets/Characters/player_back.png";
-    private const string LeftWalkSpritePath = "res://Assets/Characters/player_walk_left.png";
-    private const int WalkFrameCount = 1;
+	#region Private state
+	private const string FrontSpritePath = "res://Assets/Characters/player_front.png";
+	private const string BackSpritePath = "res://Assets/Characters/player_back.png";
+	private const string LeftWalkSpritePath = "res://Assets/Characters/player_walk_left.png";
+	private const int WalkFrameCount = 1;
 
-    private Sprite2D _appearance;
-    private Texture2D _frontTexture;
-    private Texture2D _backTexture;
-    private AtlasTexture _walkAtlas;
-    private float _walkAnimClock;
+	private Sprite2D _appearance;
+	private Texture2D _frontTexture;
+	private Texture2D _backTexture;
+	private AtlasTexture _walkAtlas;
+	private float _walkAnimClock;
 
-    private int _startingLives = 3;
-    private int _lives;
-    private bool _isGameOver;
-    private readonly List<string> _inventory = new();
-    private readonly PlayerInput _input = new();            // composition
-    private readonly EchoRecorder _recorder = new();        // composition
-    private float _captureStartClock;                       // LoopClock value when the window opened
-    #endregion
+	private int _startingLives = 3;
+	private int _lives;
+	private bool _isGameOver;
+	private readonly List<string> _inventory = new();
+	private readonly PlayerInput _input = new();            // composition
+	private readonly EchoRecorder _recorder = new();        // composition
+	private float _captureStartClock;                       // LoopClock value when the window opened
+	#endregion
 
-    #region Public properties
-    [Export] public int StartingLives { get => _startingLives; set => _startingLives = Mathf.Max(1, value); }
+	#region Public properties
+	[Export] public int StartingLives { get => _startingLives; set => _startingLives = Mathf.Max(1, value); }
 
-    [Export] public PackedScene EchoScene { get; set; }
+	[Export] public PackedScene EchoScene { get; set; }
 
-    public int Lives => _lives;
-    public bool IsGameOver => _isGameOver;
-    public bool IsRecording => _recorder.IsRecording;
-    public IReadOnlyList<string> Inventory => _inventory;
+	public int Lives => _lives;
+	public bool IsGameOver => _isGameOver;
+	public bool IsRecording => _recorder.IsRecording;
+	public IReadOnlyList<string> Inventory => _inventory;
 
-    // The Echo is an ability of the pendant, not of Aionia: until she picks it up the capture
-    // and projection keys do nothing at all (silently - no hint, no rejection line). The flag
-    // is the single source of truth, so a full flag reset takes the ability away again - and
-    // the Pendant node reappears to match (see Pendant.ListenForReset).
-    public bool HasPendant => GameStateManager.Instance?.GetFlag("touched_pendant") ?? false;
+	// The Echo is an ability of the pendant, not of Aionia: until she picks it up the capture
+	// and projection keys do nothing at all (silently - no hint, no rejection line). The flag
+	// is the single source of truth, so a full flag reset takes the ability away again - and
+	// the Pendant node reappears to match (see Pendant.ListenForReset).
+	public bool HasPendant => GameStateManager.Instance?.GetFlag("touched_pendant") ?? false;
 
-    public int CapturedFrameCount => _recorder.FrameCount;
+	public int CapturedFrameCount => _recorder.FrameCount;
 
-    /// <summary>Seconds left in the open capture window; 0 when nothing is being recorded.</summary>
-    public float CaptureSecondsLeft =>
-        !_recorder.IsRecording || CurrentRoom == null
-            ? 0f
-            : Mathf.Max(0f, CurrentRoom.MaxCaptureSeconds - (CurrentRoom.LoopClock - _captureStartClock));
+	/// <summary>Seconds left in the open capture window; 0 when nothing is being recorded.</summary>
+	public float CaptureSecondsLeft =>
+		!_recorder.IsRecording || CurrentRoom == null
+			? 0f
+			: Mathf.Max(0f, CurrentRoom.MaxCaptureSeconds - (CurrentRoom.LoopClock - _captureStartClock));
 
-    protected override Color BodyColor => new Color(0.25f, 0.55f, 1f);
-    protected override bool DrawDefaultBody => _appearance == null;
-    protected override bool DrawFacingMarker => _appearance == null;
-    #endregion
+	protected override Color BodyColor => new Color(0.25f, 0.55f, 1f);
+	protected override bool DrawDefaultBody => _appearance == null;
+	protected override bool DrawFacingMarker => _appearance == null;
+	#endregion
 
-    #region Godot lifecycle
-    public override void _Ready()
-    {
-        base._Ready();
-        SetupAppearance();
-        _lives = _startingLives;
+	#region Godot lifecycle
+	public override void _Ready()
+	{
+		base._Ready();
+		SetupAppearance();
+		_lives = _startingLives;
 
-        // A new level instantiates a brand new Player node, so the lives are picked back up
-        // from the singleton: reaching the next level must not hand out a free refill.
-        if (GameStateManager.Instance != null && GameStateManager.Instance.HasCarriedLives)
-            _lives = GameStateManager.Instance.CarriedLives;
+		// A new level instantiates a brand new Player node, so the lives are picked back up
+		// from the singleton: reaching the next level must not hand out a free refill.
+		if (GameStateManager.Instance != null && GameStateManager.Instance.HasCarriedLives)
+			_lives = GameStateManager.Instance.CarriedLives;
 
-        PlayerInput.RegisterInputActions();
-        GameStateManager.Instance?.RegisterPlayer(this);
-        SyncLivesToState();
-    }
+		PlayerInput.RegisterInputActions();
+		GameStateManager.Instance?.RegisterPlayer(this);
+		SyncLivesToState();
+	}
 
-    public override void EnterRoom(Room room)
-    {
-        base.EnterRoom(room);
-        WorldPosition = room.PlayerStartPosition;
-        BeginTimeLoop();
-    }
-    #endregion
+	public override void EnterRoom(Room room)
+	{
+		base.EnterRoom(room);
+		WorldPosition = room.PlayerStartPosition;
+		BeginTimeLoop();
+	}
+	#endregion
 
-    #region Update (polymorphism: overrides Entity.Update)
-    public override void Update(float delta)
-    {
-        base.Update(delta);   // i-frame timers, blinking, redraw
+	#region Update (polymorphism: overrides Entity.Update)
+	public override void Update(float delta)
+	{
+		base.Update(delta);   // i-frame timers, blinking, redraw
 
-        if (_isGameOver)
-        {
-            return;
-        }
-        if (!IsAlive || CurrentRoom == null) return;
+		if (_isGameOver || !IsAlive || CurrentRoom == null)
+		{
+			AudioManager.Instance?.StopLoopingSfx();
+			return;
+		}
 
-        // Single R key: press to start recording, press again to stop and project Echo.
-        // Without the pendant the key is ignored outright.
-        if (HasPendant && _input.IsRecordEchoPressed())
-        {
-            if (_recorder.IsRecording)
-            {
-                // Stop recording and immediately project the Echo
-                ProjectEcho();
-            }
-            else
-            {
-                // Start a new recording window
-                StartCapture();
-            }
-        }
+		// Single R key: press to start recording, press again to stop and project Echo.
+		// Without the pendant the key is ignored outright.
+		if (HasPendant && _input.IsRecordEchoPressed())
+		{
+			AudioManager.Instance?.PlaySfx(SfxTrack.EchoPressR);
+			if (_recorder.IsRecording)
+			{
+				// Stop recording and immediately project the Echo
+				ProjectEcho();
+			}
+			else
+			{
+				// Start a new recording window
+				StartCapture();
+			}
+		}
 
-        AutoStopCaptureAtLimit();
+		AutoStopCaptureAtLimit();
 
-        PlayerAction intended = _input.ReadAction();
-        Vector2 positionBeforeMove = WorldPosition;
+		PlayerAction intended = _input.ReadAction();
+		Vector2 positionBeforeMove = WorldPosition;
 
-        // Do the action first so we know whether a move was blocked by a wall.
-        PlayerAction effective = ExecuteAction(intended, delta);
-        UpdateAppearance(effective, delta);
+		// Do the action first so we know whether a move was blocked by a wall.
+		PlayerAction effective = ExecuteAction(intended, delta);
+		UpdateAppearance(effective, delta);
 
-        // Record AFTER executing, but with the position from BEFORE the move, so that the
-        // frame means "at time T the player stood HERE and then did THIS".
-        if (_recorder.IsRecording)
-            _recorder.Tick(CurrentRoom.LoopClock, effective, positionBeforeMove);
-    }
+		bool isWalking = effective == PlayerAction.MoveLeft || effective == PlayerAction.MoveRight ||
+						 effective == PlayerAction.MoveUp || effective == PlayerAction.MoveDown;
+		bool woodFloor = CurrentRoom is RoomLibrary || CurrentRoom is RoomBusiness || CurrentRoom is Room08Facility;
+		bool onGlass = isWalking && (CurrentRoom?.IsOnGlassAt(WorldPosition) ?? false);
+		AudioManager.Instance?.SetFootstepMoving(isWalking, woodFloor, onGlass);
+		AudioManager.Instance?.SetEchoTimerActive(_recorder.IsRecording);
 
-    private void SetupAppearance()
-    {
-        _frontTexture = ResourceLoader.Load<Texture2D>(FrontSpritePath);
-        _backTexture = ResourceLoader.Load<Texture2D>(BackSpritePath);
-        Texture2D walkSheet = ResourceLoader.Load<Texture2D>(LeftWalkSpritePath);
-        if (_frontTexture == null || walkSheet == null)
-        {
-            GD.PushError("Player: could not load the front and walk sprites.");
-            return;
-        }
+		// Record AFTER executing, but with the position from BEFORE the move, so that the
+		// frame means "at time T the player stood HERE and then did THIS".
+		if (_recorder.IsRecording)
+			_recorder.Tick(CurrentRoom.LoopClock, effective, positionBeforeMove);
+	}
 
-        int frameWidth;
-        if (WalkFrameCount > 1 && walkSheet.GetWidth() % WalkFrameCount == 0)
-            frameWidth = walkSheet.GetWidth() / WalkFrameCount;
-        else
-            frameWidth = walkSheet.GetWidth();   // single-frame strip or indivisible: use the full width
-        _walkAtlas = new AtlasTexture
-        {
-            Atlas = walkSheet,
-            Region = new Rect2(0, 0, frameWidth, walkSheet.GetHeight())
-        };
-        _appearance = new Sprite2D
-        {
-            Texture = _frontTexture,
-            Centered = true,
-            TextureFilter = CanvasItem.TextureFilterEnum.Nearest
-        };
-        AddChild(_appearance);
-    }
+	private void SetupAppearance()
+	{
+		_frontTexture = ResourceLoader.Load<Texture2D>(FrontSpritePath);
+		_backTexture = ResourceLoader.Load<Texture2D>(BackSpritePath);
+		Texture2D walkSheet = ResourceLoader.Load<Texture2D>(LeftWalkSpritePath);
+		if (_frontTexture == null || walkSheet == null)
+		{
+			GD.PushError("Player: could not load the front and walk sprites.");
+			return;
+		}
 
-    private void UpdateAppearance(PlayerAction action, float delta = 0f)
-    {
-        if (_appearance == null || _frontTexture == null || _walkAtlas == null) return;
+		int frameWidth;
+		if (WalkFrameCount > 1 && walkSheet.GetWidth() % WalkFrameCount == 0)
+			frameWidth = walkSheet.GetWidth() / WalkFrameCount;
+		else
+			frameWidth = walkSheet.GetWidth();   // single-frame strip or indivisible: use the full width
+		_walkAtlas = new AtlasTexture
+		{
+			Atlas = walkSheet,
+			Region = new Rect2(0, 0, frameWidth, walkSheet.GetHeight())
+		};
+		_appearance = new Sprite2D
+		{
+			Texture = _frontTexture,
+			Centered = true,
+			TextureFilter = CanvasItem.TextureFilterEnum.Nearest
+		};
+		AddChild(_appearance);
+	}
 
-        bool walkingHorizontally = action == PlayerAction.MoveLeft || action == PlayerAction.MoveRight;
-        if (walkingHorizontally)
-        {
-            _walkAnimClock += delta;
-            int frame = (int)(_walkAnimClock * 10f) % WalkFrameCount;
-            bool flip = action == PlayerAction.MoveLeft;
-            float frameWidth = _walkAtlas.Region.Size.X;
-            _walkAtlas.Region = new Rect2(frame * frameWidth, 0, frameWidth, _walkAtlas.Region.Size.Y);
-            _appearance.Texture = _walkAtlas;
-            _appearance.FlipH = flip;
-            return;
-        }
+	private void UpdateAppearance(PlayerAction action, float delta = 0f)
+	{
+		if (_appearance == null || _frontTexture == null || _walkAtlas == null) return;
 
-        _walkAnimClock = 0f;
-        bool facingUp = action == PlayerAction.MoveUp || (action == PlayerAction.Idle && FacingDirection.Y < -0.5f);
-        _appearance.Texture = facingUp && _backTexture != null ? _backTexture : _frontTexture;
-        _appearance.FlipH = false;
-    }
+		bool walkingHorizontally = action == PlayerAction.MoveLeft || action == PlayerAction.MoveRight;
+		if (walkingHorizontally)
+		{
+			_walkAnimClock += delta;
+			int frame = (int)(_walkAnimClock * 10f) % WalkFrameCount;
+			bool flip = action == PlayerAction.MoveLeft;
+			float frameWidth = _walkAtlas.Region.Size.X;
+			_walkAtlas.Region = new Rect2(frame * frameWidth, 0, frameWidth, _walkAtlas.Region.Size.Y);
+			_appearance.Texture = _walkAtlas;
+			_appearance.FlipH = flip;
+			return;
+		}
 
-    private PlayerAction ExecuteAction(PlayerAction action, float delta)
-    {
-        switch (action)
-        {
-            case PlayerAction.Interact:
-                Interact();
-                return action;
+		_walkAnimClock = 0f;
+		bool facingUp = action == PlayerAction.MoveUp || (action == PlayerAction.Idle && FacingDirection.Y < -0.5f);
+		_appearance.Texture = facingUp && _backTexture != null ? _backTexture : _frontTexture;
+		_appearance.FlipH = false;
+	}
 
-            case PlayerAction.InteractHeld:
-                InteractHeld(delta);
-                return action;
+	private PlayerAction ExecuteAction(PlayerAction action, float delta)
+	{
+		switch (action)
+		{
+			case PlayerAction.Interact:
+				Interact();
+				return action;
 
-            case PlayerAction.Attack:
-                Attack();
-                return action;
+			case PlayerAction.InteractHeld:
+				InteractHeld(delta);
+				return action;
 
-            case PlayerAction.Jump:
-                Jump();
-                return action;
+			case PlayerAction.Attack:
+				Attack();
+				return action;
 
-            case PlayerAction.Idle:
-                return action;
+			case PlayerAction.Jump:
+				Jump();
+				return action;
 
-            default:   // the four movement actions
-                Vector2 direction = PlayerInput.DirectionOf(action);
-                FacingDirection = direction;
-                float movementScale = CurrentRoom?.MovementScaleAt(WorldPosition) ?? 1f;
-                bool moved = TryMove(direction * MoveSpeed / Room.SCALE_FACTOR * movementScale * delta);
-                return moved ? action : PlayerAction.Idle;
-        }
-    }
-    #endregion
+			case PlayerAction.Idle:
+				return action;
 
-    #region Combat and interaction overrides (polymorphism)
-    public override void TakeDamage(int amount)
-    {
-        if (_isGameOver) return;
-        base.TakeDamage(amount);
-    }
+			default:   // the four movement actions
+				Vector2 direction = PlayerInput.DirectionOf(action);
+				FacingDirection = direction;
+				float movementScale = CurrentRoom?.MovementScaleAt(WorldPosition) ?? 1f;
+				bool moved = TryMove(direction * MoveSpeed / Room.SCALE_FACTOR * movementScale * delta);
+				return moved ? action : PlayerAction.Idle;
+		}
+	}
+	#endregion
 
-    /// <summary>Timing hazards cost one scratch but cannot end a run at zero health.</summary>
-    public void TakeScratch()
-    {
-        if (Health > 1) TakeDamage(1);
-    }
+	#region Combat and interaction overrides (polymorphism)
+	public override void TakeDamage(int amount)
+	{
+		if (_isGameOver) return;
+		base.TakeDamage(amount);
+	}
 
-    public override void Die()
-    {
-        base.Die();   // IsAlive = false, Died signal
-        EmitSignal(SignalName.PlayerDied);
-        GameStateManager.Instance?.NotifyPlayerDied();
+	/// <summary>Timing hazards cost one scratch but cannot end a run at zero health.</summary>
+	public void TakeScratch()
+	{
+		if (Health > 1) TakeDamage(1);
+	}
 
-        // Deferred on purpose: Die() can be called from inside another entity's Update() - the
-        // Atrium's blue tiles damage whoever is standing on them. Changing the Room (spawning an
-        // Echo) in the middle of that tick could break loops that are still running. CallDeferred
-        // waits until the tick is finished.
-        Callable.From(ResolveDeath).CallDeferred();
-    }
+	public override void Die()
+	{
+		base.Die();   // IsAlive = false, Died signal
+		EmitSignal(SignalName.PlayerDied);
+		GameStateManager.Instance?.NotifyPlayerDied();
 
-    public override void Interact()
-    {
-        bool used = TryInteractWithNearby();
-        EmitSignal(SignalName.PlayerInteracted, used);
-    }
-    #endregion
+		// Deferred on purpose: Die() can be called from inside another entity's Update() - the
+		// Atrium's blue tiles damage whoever is standing on them. Changing the Room (spawning an
+		// Echo) in the middle of that tick could break loops that are still running. CallDeferred
+		// waits until the tick is finished.
+		Callable.From(ResolveDeath).CallDeferred();
+	}
 
-    #region Lives and respawn
-    private void ResolveDeath()
-    {
-        Respawn();
-    }
+	public override void Interact()
+	{
+		bool used = TryInteractWithNearby();
+		EmitSignal(SignalName.PlayerInteracted, used);
+	}
+	#endregion
 
-    public void Respawn()
-    {
-        _lives--;
-        EmitSignal(SignalName.LivesChanged, _lives);
-        SyncLivesToState();
-        GameStateManager.Instance?.CurrentRoom?.ResetLevelFlagsForDeath();
+	#region Lives and respawn
+	private void ResolveDeath()
+	{
+		Respawn();
+	}
 
-        if (_lives <= 0)
-        {
-            _isGameOver = true;
-            _recorder.StopRecording(CurrentRoom != null ? CurrentRoom.LoopClock : 0f, WorldPosition);
-            EmitSignal(SignalName.GameOver);
-            GameStateManager.Instance?.TriggerGameOver();
-            return;
-        }
+	public void Respawn()
+	{
+		_lives--;
+		EmitSignal(SignalName.LivesChanged, _lives);
+		SyncLivesToState();
+		GameStateManager.Instance?.CurrentRoom?.ResetLevelFlagsForDeath();
 
-        ProjectEcho();                              // the failed attempt leaves an Echo behind
-        if (CurrentRoom != null) ReturnToStart(CurrentRoom);   // full health + back to the start
-    }
+		if (_lives <= 0)
+		{
+			_isGameOver = true;
+			AudioManager.Instance?.StopLoopingSfx();
+			AudioManager.Instance?.PlaySfx(SfxTrack.DeathAudio);
+			_recorder.StopRecording(CurrentRoom != null ? CurrentRoom.LoopClock : 0f, WorldPosition);
+			EmitSignal(SignalName.GameOver);
+			GameStateManager.Instance?.TriggerGameOver();
+			return;
+		}
 
-    public void RestartRun()
-    {
-        Room room = CurrentRoom;
-        if (room == null) return;
+		AudioManager.Instance?.PlaySfx(SfxTrack.LivesDeduct);
+		ProjectEcho();                              // the failed attempt leaves an Echo behind
+		if (CurrentRoom != null) ReturnToStart(CurrentRoom);   // full health + back to the start
+	}
 
-        _lives = _startingLives;
-        _isGameOver = false;
-        _inventory.Clear();
-        GameStateManager.Instance?.ResetFlags();
+	public void RestartRun()
+	{
+		Room room = CurrentRoom;
+		if (room == null) return;
 
-        // The Echo is an ability of the pendant, so the flag reset takes it away - and in Room01
-        // the pendant goes back on the floor at the same moment, ready to be picked up again.
-        // Anywhere else there is no pendant to find, and a game-over restart would delete the
-        // ability for good: a level that cannot hand the pendant back keeps it instead.
-        if (!room.HasPendantOnTheFloor) GameStateManager.Instance?.SetFlag("touched_pendant", true);
+		_lives = _startingLives;
+		_isGameOver = false;
+		_inventory.Clear();
+		GameStateManager.Instance?.ResetFlags();
 
-        SyncLivesToState();
-        room.ClearEchoes();
-        room.StartNewLoop();
-        ReturnToStart(room);
-        BeginTimeLoop();
-        EmitSignal(SignalName.LivesChanged, _lives);
-    }
-    #endregion
+		// The Echo is an ability of the pendant, so the flag reset takes it away - and in Room01
+		// the pendant goes back on the floor at the same moment, ready to be picked up again.
+		// Anywhere else there is no pendant to find, and a game-over restart would delete the
+		// ability for good: a level that cannot hand the pendant back keeps it instead.
+		if (!room.HasPendantOnTheFloor) GameStateManager.Instance?.SetFlag("touched_pendant", true);
 
-    #region Time loop
-    public void BeginTimeLoop()
-    {
-        EmitSignal(SignalName.LoopStarted);
-    }
+		SyncLivesToState();
+		room.ClearEchoes();
+		room.StartNewLoop();
+		ReturnToStart(room);
+		BeginTimeLoop();
+		EmitSignal(SignalName.LivesChanged, _lives);
+	}
+	#endregion
 
-    public void StartCapture()
-    {
-        _recorder.StartRecording();   // pressing the key again starts a new window
-        _captureStartClock = CurrentRoom != null ? CurrentRoom.LoopClock : 0f;
-    }
+	#region Time loop
+	public void BeginTimeLoop()
+	{
+		EmitSignal(SignalName.LoopStarted);
+	}
 
-    public void StopCapture()
-    {
-        if (!_recorder.IsRecording) return;
-        _recorder.StopRecording(CurrentRoom != null ? CurrentRoom.LoopClock : 0f, WorldPosition);
-    }
+	public void StartCapture()
+	{
+		_recorder.StartRecording();   // pressing the key again starts a new window
+		_captureStartClock = CurrentRoom != null ? CurrentRoom.LoopClock : 0f;
+	}
 
-    public void ToggleCapture()
-    {
-        if (_recorder.IsRecording) StopCapture();
-        else StartCapture();
-    }
+	public void StopCapture()
+	{
+		if (!_recorder.IsRecording) return;
+		_recorder.StopRecording(CurrentRoom != null ? CurrentRoom.LoopClock : 0f, WorldPosition);
+	}
 
-    /// <summary>The capture window is capped per room ([Export] MaxCaptureSeconds), so the recorded
-    /// past can never grow past what the puzzle needs. Reaching the cap projects the Echo automatically.</summary>
-    private void AutoStopCaptureAtLimit()
-    {
-        if (!_recorder.IsRecording || CurrentRoom == null) return;
-        if (CurrentRoom.LoopClock - _captureStartClock < CurrentRoom.MaxCaptureSeconds) return;
-        ProjectEcho();
-    }
+	public void ToggleCapture()
+	{
+		if (_recorder.IsRecording) StopCapture();
+		else StartCapture();
+	}
 
-    public void ProjectEcho()
-    {
-        Room room = CurrentRoom;
-        if (room == null) return;
+	/// <summary>The capture window is capped per room ([Export] MaxCaptureSeconds), so the recorded
+	/// past can never grow past what the puzzle needs. Reaching the cap projects the Echo automatically.</summary>
+	private void AutoStopCaptureAtLimit()
+	{
+		if (!_recorder.IsRecording || CurrentRoom == null) return;
+		if (CurrentRoom.LoopClock - _captureStartClock < CurrentRoom.MaxCaptureSeconds) return;
+		ProjectEcho();
+	}
 
-        IReadOnlyList<ActionFrame> frames = _recorder.StopRecording(room.LoopClock, WorldPosition);
-        _recorder.Clear();                        // the window is consumed once it is projected
-        EmitSignal(SignalName.LoopEnded, frames.Count);
+	public void ProjectEcho()
+	{
+		Room room = CurrentRoom;
+		if (room == null) return;
 
-        if (frames.Count == 0) return;
+		IReadOnlyList<ActionFrame> frames = _recorder.StopRecording(room.LoopClock, WorldPosition);
+		_recorder.Clear();                        // the window is consumed once it is projected
+		EmitSignal(SignalName.LoopEnded, frames.Count);
 
-        Echo echo = EchoScene != null ? EchoScene.Instantiate<Echo>() : new Echo();
-        echo.Initialize(frames);
-        room.AddEcho(echo);                        // AddEcho anchors the replay and starts it now
-    }
+		if (frames.Count == 0) return;
 
-    private void SyncLivesToState()
-    {
-        if (GameStateManager.Instance != null) GameStateManager.Instance.CarriedLives = _lives;
-    }
+		Echo echo = EchoScene != null ? EchoScene.Instantiate<Echo>() : new Echo();
+		echo.Initialize(frames);
+		room.AddEcho(echo);                        // AddEcho anchors the replay and starts it now
+	}
 
-    private void ReturnToStart(Room room)
-    {
-        Revive(1.0f);            // full health + one second of spawn protection
-        WorldPosition = room.PlayerStartPosition;
-        FacingDirection = Vector2.Down;
-        UpdateAppearance(PlayerAction.Idle);
-    }
-    #endregion
+	private void SyncLivesToState()
+	{
+		if (GameStateManager.Instance != null) GameStateManager.Instance.CarriedLives = _lives;
+	}
 
-    #region Inventory (simple)
-    public void AddItem(string item) { if (!string.IsNullOrEmpty(item)) _inventory.Add(item); }
-    public bool HasItem(string item) => _inventory.Contains(item);
-    public bool RemoveItem(string item) => _inventory.Remove(item);
-    #endregion
+	private void ReturnToStart(Room room)
+	{
+		Revive(1.0f);            // full health + one second of spawn protection
+		WorldPosition = room.PlayerStartPosition;
+		FacingDirection = Vector2.Down;
+		UpdateAppearance(PlayerAction.Idle);
+	}
+	#endregion
+
+	#region Inventory (simple)
+	public void AddItem(string item) { if (!string.IsNullOrEmpty(item)) _inventory.Add(item); }
+	public bool HasItem(string item) => _inventory.Contains(item);
+	public bool RemoveItem(string item) => _inventory.Remove(item);
+	#endregion
 }
-
-

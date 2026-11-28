@@ -4,6 +4,7 @@ using Godot;
 public partial class EndingScreen : Control
 {
 	private const string MainMenuScene = "res://main_menu.tscn";
+	private const string CreditsScene = "res://Scenes/CreditsScreen.tscn";
 
 	public override void _Ready()
 	{
@@ -11,6 +12,8 @@ public partial class EndingScreen : Control
 		ProcessMode = ProcessModeEnum.Always;
 		SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 		GetTree().Paused = false;
+		AudioManager.Instance?.StopLoopingSfx();
+		AudioManager.Instance?.PlayMusic(BgmTrack.Credits);
 
 		string endingId = GameStateManager.Instance?.ResolveEnding() ?? "neutral_good";
 		(string title, string blurb) = Describe(endingId);
@@ -47,13 +50,18 @@ public partial class EndingScreen : Control
 		};
 		box.AddChild(body);
 
-		var back = new Button { Text = "Back to the menu", CustomMinimumSize = new Vector2(320f, 56f) };
+		var credits = new Button { Text = "Credits", CustomMinimumSize = new Vector2(260f, 56f) };
+		credits.Pressed += () => GetTree().ChangeSceneToFile(CreditsScene);
+
+		var back = new Button { Text = "Back to the menu", CustomMinimumSize = new Vector2(260f, 56f) };
 		back.Pressed += () => GetTree().ChangeSceneToFile(MainMenuScene);
 
 		var row = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+		row.AddThemeConstantOverride("separation", 18);
+		row.AddChild(credits);
 		row.AddChild(back);
 		box.AddChild(row);
-		back.GrabFocus();
+		credits.GrabFocus();
 	}
 
 	/// <summary>The ids GameStateManager.ResolveEnding can return, with the doc's own wording.</summary>

@@ -5,7 +5,7 @@ using Godot;
 public partial class GameOverScreen : Control
 {
 	private const string MainMenuScene = "res://main_menu.tscn";
-	private const string CreditsScene  = "res://Scenes/EndingScreen.tscn";
+	private const string CreditsScene  = "res://Scenes/CreditsScreen.tscn";
 
 	private Player _player;
 	private Room _room;
@@ -100,11 +100,15 @@ public partial class GameOverScreen : Control
 
 	private void OnCreditsPressed()
 	{
+		GetTree().Paused = false;
+		AudioManager.Instance?.StopLoopingSfx();
 		GetTree()?.ChangeSceneToFile(CreditsScene);
 	}
 
 	private void OnMenuPressed()
 	{
+		GetTree().Paused = false;
+		AudioManager.Instance?.StopLoopingSfx();
 		GetTree()?.ChangeSceneToFile(MainMenuScene);
 	}
 }

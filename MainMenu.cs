@@ -8,6 +8,7 @@ public partial class MainMenu : Control
 	private Button _btnNewGame;
 	private Button _btnCGs;
 	private Button _btnSettings;
+	private Button _btnCredits;
 	private Button _btnQuit;
 
 	public override void _Ready()
@@ -21,6 +22,7 @@ public partial class MainMenu : Control
 		_video.Bus = SettingsManager.MusicBus;
 		_video.Loop = true;
 		_video.Play();
+		AudioManager.Instance?.PlayMainMenuMusic();
 
 		// Buttons (paths are relative to Main Menu)
 		_btnStart    = GetNode<Button>("grpMenu/btnStart");
@@ -28,6 +30,7 @@ public partial class MainMenu : Control
 		_btnNewGame  = GetNode<Button>("grpMenu/btnNewGame");
 		_btnCGs      = GetNode<Button>("grpMenu/CGs");
 		_btnSettings = GetNode<Button>("grpMenu/btnSettings");
+		_btnCredits  = GetNode<Button>("grpMenu/btnCredits");
 		_btnQuit     = GetNode<Button>("grpMenu/Quit");
 
 		_btnStart.Pressed    += OnStartPressed;
@@ -35,6 +38,7 @@ public partial class MainMenu : Control
 		_btnNewGame.Pressed  += OnNewGamePressed;
 		_btnCGs.Pressed      += OnCGsPressed;
 		_btnSettings.Pressed += OnSettingsPressed;
+		_btnCredits.Pressed  += OnCreditsPressed;
 		_btnQuit.Pressed     += OnQuitPressed;
 
 		// "Start" becomes "Continue" once a game exists
@@ -84,6 +88,11 @@ public partial class MainMenu : Control
 		{
 			if (IsInstanceValid(_btnSettings)) _btnSettings.GrabFocus();
 		};
+	}
+
+	private void OnCreditsPressed()
+	{
+		GetTree().ChangeSceneToFile("res://Scenes/CreditsScreen.tscn");
 	}
 
 	private void OnQuitPressed()

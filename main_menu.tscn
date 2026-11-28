@@ -8,6 +8,13 @@
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_lfxu0"]
 bg_color = Color(0.6, 0.6, 0.6, 0)
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hover"]
+bg_color = Color(1, 1, 1, 0.12)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
 [node name="Main Menu" type="Control" unique_id=440361451]
 layout_mode = 3
 anchors_preset = 15
@@ -22,10 +29,8 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -235.0
-offset_top = 26.0
-offset_right = 3.0
-offset_bottom = 154.0
+offset_left = -135.0
+offset_bottom = 93.0
 grow_horizontal = 2
 grow_vertical = 2
 stream = ExtResource("3_jix8l")
@@ -54,53 +59,81 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -476.0
+offset_left = -395.0
 offset_top = -37.0
-offset_right = -95.0
-offset_bottom = 305.0
+offset_right = -159.0
+offset_bottom = 233.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 6
 
 [node name="btnStart" type="Button" parent="grpMenu" unique_id=2026475702]
 layout_mode = 2
 size_flags_stretch_ratio = 0.0
 theme_override_fonts/font = ExtResource("4_jix8l")
-theme_override_font_sizes/font_size = 32
+theme_override_font_sizes/font_size = 22
 theme_override_styles/normal = SubResource("StyleBoxFlat_lfxu0")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_hover")
+theme_override_styles/hover = SubResource("StyleBoxFlat_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_hover")
 text = "Start"
 
 [node name="btnLoadGame" type="Button" parent="grpMenu" unique_id=719272317]
 layout_mode = 2
 theme_override_fonts/font = ExtResource("4_jix8l")
-theme_override_font_sizes/font_size = 32
+theme_override_font_sizes/font_size = 22
 theme_override_styles/normal = SubResource("StyleBoxFlat_lfxu0")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_hover")
+theme_override_styles/hover = SubResource("StyleBoxFlat_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_hover")
 text = "Load Game"
 
 [node name="btnNewGame" type="Button" parent="grpMenu" unique_id=83934131]
 layout_mode = 2
 theme_override_fonts/font = ExtResource("4_jix8l")
-theme_override_font_sizes/font_size = 32
+theme_override_font_sizes/font_size = 22
 theme_override_styles/normal = SubResource("StyleBoxFlat_lfxu0")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_hover")
+theme_override_styles/hover = SubResource("StyleBoxFlat_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_hover")
 text = "New Game"
 
 [node name="CGs" type="Button" parent="grpMenu" unique_id=620230720]
 layout_mode = 2
 theme_override_fonts/font = ExtResource("4_jix8l")
-theme_override_font_sizes/font_size = 32
+theme_override_font_sizes/font_size = 22
 theme_override_styles/normal = SubResource("StyleBoxFlat_lfxu0")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_hover")
+theme_override_styles/hover = SubResource("StyleBoxFlat_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_hover")
 text = "CGs"
 
 [node name="btnSettings" type="Button" parent="grpMenu" unique_id=1425364758]
 layout_mode = 2
 theme_override_fonts/font = ExtResource("4_jix8l")
-theme_override_font_sizes/font_size = 32
+theme_override_font_sizes/font_size = 22
 theme_override_styles/normal = SubResource("StyleBoxFlat_lfxu0")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_hover")
+theme_override_styles/hover = SubResource("StyleBoxFlat_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_hover")
 text = "Settings"
+
+[node name="btnCredits" type="Button" parent="grpMenu" unique_id=1425364759]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("4_jix8l")
+theme_override_font_sizes/font_size = 22
+theme_override_styles/normal = SubResource("StyleBoxFlat_lfxu0")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_hover")
+theme_override_styles/hover = SubResource("StyleBoxFlat_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_hover")
+text = "Credits"
 
 [node name="Quit" type="Button" parent="grpMenu" unique_id=1802146162]
 layout_mode = 2
 theme_override_fonts/font = ExtResource("4_jix8l")
-theme_override_font_sizes/font_size = 32
+theme_override_font_sizes/font_size = 22
 theme_override_styles/normal = SubResource("StyleBoxFlat_lfxu0")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_hover")
+theme_override_styles/hover = SubResource("StyleBoxFlat_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_hover")
 text = "Quit"

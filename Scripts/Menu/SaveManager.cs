@@ -273,6 +273,7 @@ public static class SaveManager
 
 		IsLoadingSave = true;
 		tree.Paused = false;
+		GameStateManager.Instance?.SetPaused(false);
 		tree.ChangeSceneToFile(scene);
 
 		await WaitForSceneToLoad(tree);
@@ -283,9 +284,11 @@ public static class SaveManager
 	// ---- Internals ----
 	private static async System.Threading.Tasks.Task WaitForSceneToLoad(SceneTree tree)
 	{
-		// ChangeSceneToFile happens at the end of the frame; wait for the new scene to be ready.
-		await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
-		await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+		// ChangeSceneToFile completes at the end of the frame; give the new scene several frames
+		// to fully initialize before we fire GameLoaded, so heavy _Ready() callbacks don't block
+		// the main thread mid-load and freeze the game.
+		for (int i = 0; i < 8; i++)
+			await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
 	}
 
 	private static bool WriteFile(string path, GDict data)

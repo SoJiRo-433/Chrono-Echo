@@ -24,7 +24,7 @@ public partial class SettingsManager : Node
     public const bool DefaultAutoText = false;
     public const float DefaultAutoTextDelay = 1.5f;
     public const SkipMode DefaultSkipMode = SkipMode.ReadOnly;
-    public const bool DefaultFullscreen = false;
+    public const bool DefaultFullscreen = true;
 
     #region Singleton
     public static SettingsManager Instance { get; private set; }

@@ -50,6 +50,7 @@ public partial class Room10Rooftop : Room
             return;
         }
         bool echoSpoken = GameStateManager.Instance?.GetFlag("level10_echo_spoken") == true;
+        if (echoSpoken) AudioManager.Instance?.PlayMusic(BgmTrack.FinalDecisionBg);
         if (_fragmentCount >= 6 && echoSpoken)
             foreach (Inspectable companion in _companions) companion.Visible = true;
 
