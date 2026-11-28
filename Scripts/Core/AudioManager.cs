@@ -48,7 +48,12 @@ public partial class AudioManager : Node
     public void PlayMusic(string path)
     {
         AudioStream stream = LoadStream(path);
-        if (stream == null || _music.Stream == stream && _music.Playing) return;
+        if (stream == null) return;
+        // Loop only the background tracks. Effect clips use the same loader, but must finish
+        // naturally instead of repeating.
+        if (stream is AudioStreamWav wav) wav.LoopMode = AudioStreamWav.LoopModeEnum.Forward;
+        if (stream is AudioStreamMP3 mp3) mp3.Loop = true;
+        if (_music.Stream == stream && _music.Playing) return;
         _music.Stop();
         _music.Stream = stream;
         _music.Play();
