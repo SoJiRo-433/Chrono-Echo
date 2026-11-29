@@ -169,6 +169,7 @@ public partial class Room : Node2D
 	{
 		foreach (Node child in GetChildren())
 		{
+			RoomSpriteCatalog.Apply(child, _levelNumber);
 			switch (child)
 			{
 				case Player player: Player = player; _entities.Add(player); break;
