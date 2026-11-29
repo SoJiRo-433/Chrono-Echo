@@ -223,7 +223,8 @@ public partial class RoomAtrium : Room
         Floor("Corridor", new Vector2(190, 314), new Vector2(330, 38), new Color(0.30f, 0.31f, 0.35f));
         Wall("Entry west wall", new Vector2(2, 292), new Vector2(6, 60));
         Wall("Entry south wall", new Vector2(8, 352), new Vector2(512, 6));
-        Wall("Corridor east wall", new Vector2(520, 292), new Vector2(6, 60));
+        // Corridor east wall shortened: stops at y=314 (corridor floor), leaving connector (y=286-314) open
+        Wall("Corridor east wall", new Vector2(520, 314), new Vector2(6, 38));
 
         // The map paints the corridor's floor as the band from y 326 down; north of that, east of
         // the gate, there is nothing painted at all: the dark outside the building. So that whole
@@ -232,7 +233,10 @@ public partial class RoomAtrium : Room
         // one way on and no side passage to walk past. It starts just past the gate, because the
         // hall's floor runs higher than the corridor's and the player steps down between the last
         // tile and the gate - where the gate itself tells her she has to.
-        Wall("Corridor north wall", new Vector2(190, 286), new Vector2(286, 40));
+        // Corridor north wall runs from gate (x=190) to connector opening (x=464).
+        // The connector (x=464-520) is the only passage between corridor and lower walkway.
+        // Width 274 = 464 - 190. Ends at x=464 so player (14px radius) can pass at x=464+.
+        Wall("Corridor north wall", new Vector2(190, 286), new Vector2(274, 40));
 
         // The gate is set into a wall across the corridor, so the hall really is the only way on.
         Wall("Gate wall", new Vector2(184, 292), new Vector2(6, 16));
@@ -295,7 +299,7 @@ public partial class RoomAtrium : Room
     {
         Floor("Lower walkway", new Vector2(88, 256), new Vector2(432, 30), new Color(0.16f, 0.18f, 0.22f));
         Wall("Walkway west wall", new Vector2(82, 256), new Vector2(6, 30));
-        Wall("Walkway east wall", new Vector2(520, 256), new Vector2(6, 30));
+        // Walkway east wall removed: connector (x=476-520, y=286-314) now fully open between corridor and walkway
         // This piece runs from the corridor's own west wall, not from the walkway's edge: the band
         // west of the walkway would otherwise be open from the corridor into the dark outside.
         // It stops at the gate; from there to the far end of the corridor the corridor's own north
@@ -304,14 +308,15 @@ public partial class RoomAtrium : Room
 
         // The way up, at the end of the corridor: the doorway drawn round the opening, because the
         // map shows a lit threshold and nothing more, and a dark band below it reads as a wall.
+        // Connector opening is at x=464-520 (map coords). Marker centered at x=492.
         Add(new FloorMarker
         {
-            Size = S(44f, 28f),
+            Size = S(56f, 28f),
             Caption = "UP - THE BRIDGE",
             Fill = new Color(0.45f, 0.6f, 0.85f, 0.05f),
             Outline = new Color(0.55f, 0.7f, 0.95f, 0.7f),
             Dashed = true
-        }, "WalkwayOpening", P(476f, 286f));
+        }, "WalkwayOpening", P(492f, 286f));
 
         _checkpointMarker = Add(new FloorMarker
         {
@@ -399,18 +404,18 @@ public partial class RoomAtrium : Room
 
         _consoleA = Add(new Switch
         {
-            IsPressurePlate = true,
-            PlateRadius = 24f,
-            SequencePool = new[] { "#@*+", "@*+#", "*+#@", "+#@*" },
-            SequenceIndex = 0
+            IsPressurePlate = false,
+            StaysOn = true,
+            FlagToSet = "atrium_console_a_activated",
+            InteractionSize = new Vector2(32f, 32f)
         }, "ConsoleA", P(110f, 186f));
 
         _consoleB = Add(new Switch
         {
-            IsPressurePlate = true,
-            PlateRadius = 24f,
-            SequencePool = new[] { "#@*+", "@*+#", "*+#@", "+#@*" },
-            SequenceIndex = 1
+            IsPressurePlate = false,
+            StaysOn = true,
+            FlagToSet = "atrium_console_b_activated",
+            InteractionSize = new Vector2(32f, 32f)
         }, "ConsoleB", P(170f, 186f));
 
         _terminalTrigger = Add(new FloorMarker
@@ -541,25 +546,18 @@ public partial class RoomAtrium : Room
         Dialogue?.StartDialogue(TerminalDialogueId);
     }
 
-    /// <summary>Two consoles only count when they are weighed down at the same moment AND show the
-    /// same four-symbol sequence, so the player sets the codes with E and the Echo is what holds
-    /// one of them down. Yoruka decoding it sets a flag instead and opens the way anyway.</summary>
+    /// <summary>Either console opens the stairway gate when the player interacts with it (presses E).
+    /// The console stays activated. Yoruka's decode flag still works as a fallback.</summary>
     private void CheckGlitchedTerminal()
     {
         if (_stairwayGate == null || _stairwayGate.IsOpen) return;
 
         bool solvedByYoruka = GameStateManager.Instance?.GetFlag("yoruka_solved_terminal") ?? false;
-        if (ConsolesMatched() || solvedByYoruka) _stairwayGate.Open();
-    }
+        bool consoleAActivated = _consoleA?.IsActivated ?? false;
+        bool consoleBActivated = _consoleB?.IsActivated ?? false;
 
-    /// <summary>True only when both consoles are live and both display the same sequence right now.</summary>
-    private bool ConsolesMatched()
-    {
-        if (_consoleA == null || _consoleB == null) return false;
-        if (!_consoleA.IsActivated || !_consoleB.IsActivated) return false;
-
-        string sequence = _consoleA.CurrentSequence;
-        return sequence != "" && sequence == _consoleB.CurrentSequence;
+        if (consoleAActivated || consoleBActivated || solvedByYoruka)
+            _stairwayGate.Open();
     }
 
     /// <summary>Whichever route opened the stairway gate, the same reveal plays afterwards. Polled

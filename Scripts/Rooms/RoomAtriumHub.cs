@@ -135,16 +135,21 @@ public partial class RoomAtriumHub : Room
         Floor("Terminal", 80, 144, 150, 66);
         Floor("Stairs", 154, 76, 62, 68);
         Floor("ObservationDeck", 104, 16, 496, 54);
-        Floor("Storeroom", 520, 292, 112, 60);
+        // Storeroom moved to west end of entry hall (where Yoruka was)
+        Floor("Storeroom", 8, 292, 42, 60);
 
         // Edge rails and room dividers. Openings line up with the routes shown on the map.
         Wall("EntryWest", 2, 292, 6, 60);
         Wall("EntrySouth", 8, 352, 512, 6); Wall("EntryNorth", 8, 286, 182, 6);
         Wall("EntryEastTop", 184, 292, 6, 22);
-        Wall("CorridorNorthWest", 190, 286, 286, 40); Wall("CorridorNorthEast", 520, 286, 6, 6);
-        Wall("CorridorEast", 520, 292, 6, 22); Wall("StoreroomSouth", 520, 352, 112, 6);
-        Wall("StoreroomEast", 632, 292, 6, 60); Wall("StoreroomNorth", 520, 286, 112, 6);
-        Wall("WalkwayWest", 82, 256, 6, 30); Wall("WalkwayEast", 520, 256, 6, 30);
+        Wall("CorridorNorthWest", 190, 286, 286, 40);
+        // Storeroom walls (west entry hall): partition wall at x=50 separates storeroom from entry hall
+        Wall("StoreroomPartition", 50, 292, 6, 60);      // north-south divider
+        Wall("StoreroomNorth", 8, 286, 42, 6);           // north wall (above entry hall north wall)
+        Wall("StoreroomWest", 2, 292, 6, 60);            // west wall (shared with EntryWest)
+        // East corridor/walkway: no storeroom at east end anymore
+        Wall("WalkwayWest", 82, 256, 6, 30);
+        // Walkway east end open to bridge only (no storeroom connection)
         Wall("BridgeNorth", 230, 210, 320, 6); Wall("BridgeWest", 82, 216, 6, 40);
         Wall("BridgeEast", 550, 216, 6, 40);
         Wall("BridgeSouthWest", 88, 250, 212, 6); Wall("BridgeSouthEast", 380, 250, 176, 6);
@@ -162,7 +167,7 @@ public partial class RoomAtriumHub : Room
         Add(new FloorMarker { Caption = "BACK TO THE ATRIUM", Size = S(120, 16), DrawBox = false },
             "StartCaption", P(12, 338));
         Add(new FloorMarker { Caption = "STOREROOM - REST", Size = S(84, 16), DrawBox = false },
-            "StoreroomCaption", P(528, 338));
+            "StoreroomCaption", P(28, 338));
 
         _hesiod = Add(new Inspectable { Caption = "HESIOD / CAMERA", Size = S(42, 24), DrawBox = false,
             FirstDialogueId = "level7_hesiod", RepeatDialogueId = "level7_hesiod",
@@ -177,13 +182,15 @@ public partial class RoomAtriumHub : Room
             FirstDialogueId = "level7_adellaine", RepeatDialogueId = "level7_adellaine",
             CharacterSheetPath = CharacterSprite.FrontSpritePath(GameStateManager.Adellaine) }, "Adellaine", P(112, 166));
         Add(new FloorMarker { Caption = "MEDICAL KIT", Size = S(34, 12), DrawBox = false }, "MedicalKit", P(110, 184));
+        // Yoruka back at west entry hall (in the storeroom area)
         _yoruka = Add(new Inspectable { Caption = "YORUKA", Size = S(40, 30), DrawBox = false,
             FirstDialogueId = "level7_yoruka", RepeatDialogueId = "level7_yoruka",
-            CharacterSheetPath = CharacterSprite.FrontSpritePath(GameStateManager.Yoruka) }, "Yoruka", P(56, 318));
-        Add(new FloorMarker { Caption = "CRATE", Size = S(28, 16), DrawBox = false }, "YorukaCrate", P(40, 334));
+            CharacterSheetPath = CharacterSprite.FrontSpritePath(GameStateManager.Yoruka) }, "Yoruka", P(28, 318));
+        Add(new FloorMarker { Caption = "CRATE", Size = S(28, 16), DrawBox = false }, "YorukaCrate", P(12, 334));
 
+        // Bedroll in storeroom (west entry hall)
         _bedroll = Add(new Inspectable { Caption = "BEDROLL (E)", Size = S(42, 20),
-            FirstDialogueId = "level7_rest", RepeatDialogueId = "level7_rest" }, "Bedroll", P(554, 312));
+            FirstDialogueId = "level7_rest", RepeatDialogueId = "level7_rest" }, "Bedroll", P(28, 312));
 
         // "Felix stands on the reflection spot and uses the supplied static, front-facing art.
         Add(new CharacterSprite { SheetPath = CharacterSprite.FrontSpritePath(GameStateManager.Felix), FrameCount = 1, Look = CharacterSprite.Facing.South }, "Felix", P(318, 34));

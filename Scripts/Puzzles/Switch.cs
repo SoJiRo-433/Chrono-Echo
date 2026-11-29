@@ -24,6 +24,7 @@ public partial class Switch : Node2D, IInteractable, IHeldInteractable, IUpdatab
     private float _lastHoldClock = -1f;
     private bool _requireHeldInteraction;
     private bool _forceActivatedForTest;   // headless validation: keep plate down without an entity
+    private string _simpleLabel = "";
     private static Font _consoleFont;
     #endregion
 
@@ -48,6 +49,9 @@ public partial class Switch : Node2D, IInteractable, IHeldInteractable, IUpdatab
 
     /// <summary>Headless validation: force the pressure plate to stay activated without an entity standing on it.</summary>
     [Export] public bool ForceActivatedForTest { get => _forceActivatedForTest; set => _forceActivatedForTest = value; }
+
+    /// <summary>Optional simple label to draw above the switch (e.g., "!") instead of a console screen.</summary>
+    [Export] public string SimpleLabel { get => _simpleLabel; set { _simpleLabel = value ?? ""; QueueRedraw(); } }
 
     // A console is a switch that also displays something: E steps it to its next sequence, and the
     // room can then ask whether two consoles are showing the same one. An empty pool is a plain
@@ -229,7 +233,14 @@ public partial class Switch : Node2D, IInteractable, IHeldInteractable, IUpdatab
         DrawCircle(Vector2.Zero, radius, fill);
         DrawArc(Vector2.Zero, radius, 0f, Mathf.Tau, 32, new Color(0.2f, 0.2f, 0.2f), 2f);
 
-        if (IsConsole) DrawConsoleScreen();
+        if (IsConsole)
+        {
+            DrawConsoleScreen();
+        }
+        else if (!string.IsNullOrEmpty(_simpleLabel))
+        {
+            DrawSimpleLabel();
+        }
     }
 
     /// <summary>The console's face. "Match the same sequence on both" has to be something the
@@ -248,6 +259,18 @@ public partial class Switch : Node2D, IInteractable, IHeldInteractable, IUpdatab
         DrawString(_consoleFont, new Vector2(screen.Position.X + 6f, screen.Position.Y + 19f),
                    CurrentSequence, HorizontalAlignment.Center, screen.Size.X - 12f, 17,
                    _isActivated ? new Color(0.6f, 1f, 0.7f) : new Color(0.6f, 0.85f, 1f));
+    }
+
+    /// <summary>Draws a simple label (e.g., "!") above the switch for non-console interactive switches.</summary>
+    private void DrawSimpleLabel()
+    {
+        if (_consoleFont == null)
+            _consoleFont = ResourceLoader.Load<Font>("res://Assets/Fonts/NotoSerifJP-VariableFont_wght.ttf");
+        if (_consoleFont == null) return;
+
+        Color textColor = _isActivated ? new Color(0.6f, 1f, 0.7f) : new Color(1f, 0.85f, 0.2f);
+        Vector2 textPos = new Vector2(0f, -30f); // centered above the circle
+        DrawString(_consoleFont, textPos, _simpleLabel, HorizontalAlignment.Center, 40f, 24, textColor);
     }
     #endregion
 }

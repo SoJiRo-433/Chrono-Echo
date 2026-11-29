@@ -198,10 +198,8 @@ public partial class RoomObservation : Room
         if (GameStateManager.Instance?.GetFlag("observation_lock_open") == true && !_windowDialoguePlayed)
         { _windowDialoguePlayed = true; _felixAtWindow?.Show(); }
 
-        // The footage read, he moves from the window to the door: "review the footage for Fragment
-        // F5, then talk to Felix at the door".
-        if (GameStateManager.Instance?.GetFlag("F5_footage") == true && !_felixMoved)
-        { _felixMoved = true; _felixAtWindow?.Hide(); _felixAtDoor?.Show(); }
+        // Felix already moved to the door after the window conversation (see OnDialogueEnded).
+        // This block is kept for safety but will not run since _felixMoved is already true.
         if (GameStateManager.Instance?.GetFlag("level5_console_pressed") == true && !_footageDialoguePlayed)
         { _footageDialoguePlayed = true; Dialogue?.StartDialogue("level5_security_footage"); }
         CheckConduitIntro();
@@ -263,6 +261,14 @@ public partial class RoomObservation : Room
     }
     private void OnDialogueEnded(string dialogueId)
     {
+        // Felix moves to the door immediately after his window conversation,
+        // instead of waiting for the security footage to be reviewed.
+        if (dialogueId == "level5_felix_window" && !_felixMoved)
+        {
+            _felixMoved = true;
+            _felixAtWindow?.Hide();
+            _felixAtDoor?.Show();
+        }
     }
     private T Add<T>(T node, string name, Vector2 position) where T : Node2D { node.Name = name; node.Position = position; AddChild(node); return node; }
 
