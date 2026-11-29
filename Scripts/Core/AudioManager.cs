@@ -50,9 +50,8 @@ public partial class AudioManager : Node
     {
         AudioStream stream = LoadStream(path);
         if (stream == null) return;
-        // Loop only the background tracks. Effect clips use the same loader, but must finish
-        // naturally instead of repeating.
-        if (stream is AudioStreamWav wav) wav.LoopMode = AudioStreamWav.LoopModeEnum.Forward;
+        // MP3 background music can loop natively. WAV background music is restarted by the
+        // Finished handler below; forcing WAV loop mode without explicit loop points can silence it.
         if (stream is AudioStreamMP3 mp3) mp3.Loop = true;
         if (_music.Stream == stream && _music.Playing) return;
         _music.Stop();
