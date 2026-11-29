@@ -1,4 +1,5 @@
 using Godot;
+using static UiSkin; // for DisInspect texture (same as Level 1)
 
 public partial class Switch : Node2D, IInteractable, IHeldInteractable, IUpdatable
 {
@@ -25,6 +26,7 @@ public partial class Switch : Node2D, IInteractable, IHeldInteractable, IUpdatab
     private bool _requireHeldInteraction;
     private bool _forceActivatedForTest;   // headless validation: keep plate down without an entity
     private string _simpleLabel = "";
+    private bool _showBody = true;
     private static Font _consoleFont;
     #endregion
 
@@ -52,6 +54,7 @@ public partial class Switch : Node2D, IInteractable, IHeldInteractable, IUpdatab
 
     /// <summary>Optional simple label to draw above the switch (e.g., "!") instead of a console screen.</summary>
     [Export] public string SimpleLabel { get => _simpleLabel; set { _simpleLabel = value ?? ""; QueueRedraw(); } }
+    [Export] public bool ShowBody { get => _showBody; set { _showBody = value; QueueRedraw(); } }
 
     // A console is a switch that also displays something: E steps it to its next sequence, and the
     // room can then ask whether two consoles are showing the same one. An empty pool is a plain
@@ -228,18 +231,22 @@ public partial class Switch : Node2D, IInteractable, IHeldInteractable, IUpdatab
     #region Drawing
     public override void _Draw()
     {
-        Color fill = _isActivated ? new Color(0.62f, 1f, 0.62f) : new Color(0.85f, 0.75f, 0.2f);
-        float radius = _isPressurePlate ? _plateRadius : 12f;
-        DrawCircle(Vector2.Zero, radius, fill);
-        DrawArc(Vector2.Zero, radius, 0f, Mathf.Tau, 32, new Color(0.2f, 0.2f, 0.2f), 2f);
-
         if (IsConsole)
         {
             DrawConsoleScreen();
         }
         else if (!string.IsNullOrEmpty(_simpleLabel))
         {
+            // SimpleLabel mode: draw the same exclamation texture as Level 1 (UiSkin.DisInspect)
             DrawSimpleLabel();
+        }
+        else if (_showBody)
+        {
+            // Normal switch/plate: draw the circle
+            Color fill = _isActivated ? new Color(0.62f, 1f, 0.62f) : new Color(0.85f, 0.75f, 0.2f);
+            float radius = _isPressurePlate ? _plateRadius : 12f;
+            DrawCircle(Vector2.Zero, radius, fill);
+            DrawArc(Vector2.Zero, radius, 0f, Mathf.Tau, 32, new Color(0.2f, 0.2f, 0.2f), 2f);
         }
     }
 
@@ -261,16 +268,22 @@ public partial class Switch : Node2D, IInteractable, IHeldInteractable, IUpdatab
                    _isActivated ? new Color(0.6f, 1f, 0.7f) : new Color(0.6f, 0.85f, 1f));
     }
 
-    /// <summary>Draws a simple label (e.g., "!") above the switch for non-console interactive switches.</summary>
+    /// <summary>Draws the exclamation mark texture (same as Level 1 Inspectable indicator).
+    /// Hidden once activated (interacted with).</summary>
     private void DrawSimpleLabel()
     {
-        if (_consoleFont == null)
-            _consoleFont = ResourceLoader.Load<Font>("res://Assets/Fonts/NotoSerifJP-VariableFont_wght.ttf");
-        if (_consoleFont == null) return;
+        if (_isActivated) return; // disappear after interaction
 
-        Color textColor = _isActivated ? new Color(0.6f, 1f, 0.7f) : new Color(1f, 0.85f, 0.2f);
-        Vector2 textPos = new Vector2(0f, -30f); // centered above the circle
-        DrawString(_consoleFont, textPos, _simpleLabel, HorizontalAlignment.Center, 40f, 24, textColor);
+        Texture2D tex = DisInspect; // UiSkin.DisInspect - same texture Level 1 uses
+        if (tex == null) return;
+
+        const float scale = 0.45f; // matches Inspectable's indicator scale
+        // Center horizontally, position above the switch (y = -38)
+        Vector2 drawPos = new Vector2(-tex.GetWidth() * 0.5f * scale, -38f);
+        Rect2 destRect = new Rect2(drawPos, new Vector2(tex.GetWidth() * scale, tex.GetHeight() * scale));
+
+        // White like Level 1's Inspectable (no color modulation)
+        DrawTextureRect(tex, destRect, false, Colors.White);
     }
     #endregion
 }

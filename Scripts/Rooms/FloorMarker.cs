@@ -39,18 +39,6 @@ public partial class FloorMarker : Node2D
     #region Lifecycle
     public override void _Ready()
     {
-        if (_caption != "")
-        {
-            Label label = new Label
-            {
-                Text = _caption,
-                Position = new Vector2(6f, 4f),
-                MouseFilter = Control.MouseFilterEnum.Ignore
-            };
-            label.AddThemeFontSizeOverride("font_size", 12);
-            label.AddThemeColorOverride("font_color", _outline);
-            AddChild(label);
-        }
         RefreshVisibility();
         QueueRedraw();
     }

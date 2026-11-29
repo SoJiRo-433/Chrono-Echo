@@ -536,7 +536,7 @@ public partial class Room : Node2D
 		_bannerLabel.AddThemeConstantOverride("outline_size", 5);
 
 		layer.AddChild(_hearts);
-		layer.AddChild(_echoTimerLabel);
+		// Text-only HUD labels are intentionally not added; keep the heart icons and interaction markers.
 
 		// --- recording timer: shows the 5-second capture window while recording ---
 		_recordingTimerLabel = new Label
@@ -550,10 +550,6 @@ public partial class Room : Node2D
 		_recordingTimerLabel.AddThemeColorOverride("font_color", new Color(1f, 0.85f, 0.35f));
 		_recordingTimerLabel.AddThemeColorOverride("font_outline_color", Colors.Black);
 		_recordingTimerLabel.AddThemeConstantOverride("outline_size", 4);
-
-		layer.AddChild(_recordingTimerLabel);
-		layer.AddChild(_objectiveLabel);
-		layer.AddChild(_bannerLabel);
 
 		AddChild(layer);
 	}

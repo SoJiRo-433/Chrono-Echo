@@ -38,6 +38,7 @@ public partial class RoomLibrary : Room
     private Door _libraryDoors;
     private FloorMarker _corridorTrigger;
     private FloorMarker _panTrigger;
+    private Switch _yorukaExclamation;      // exclamation mark for Yoruka encounter
     private bool _yorukaSentOff;
     private bool _walkAndTalkPlayed;
     private bool _yorukaPanPlayed;
@@ -176,6 +177,16 @@ public partial class RoomLibrary : Room
         _yoruka = Talkable("Yoruka", "YORUKA (E)", new Vector2(150, 134), new Vector2(24, 34),
                            "library_yoruka", solid: false, characterSheet: CharacterSprite.FrontSpritePath(GameStateManager.Yoruka));
 
+        // Exclamation mark above Yoruka - must interact first to unlock dialogue
+        _yorukaExclamation = Add(new Switch
+        {
+            IsPressurePlate = false,
+            StaysOn = true,
+            FlagToSet = "library_yoruka_exclamation_activated",
+            SimpleLabel = "!",
+            InteractionSize = new Vector2(32f, 32f)
+        }, "YorukaExclamation", P(150f, 120f)); // Above Yoruka
+
         // Scene 2 ends with her storming off - "leaving behind an item" (sheet). It is anchored to
         // her node rather than to a hard-coded spot, so moving her moves the thing she leaves.
         _yorukaItem = Talkable("YorukaItem", "DROPPED ITEM (E)", new Vector2(150, 134), new Vector2(24, 18),
@@ -281,10 +292,14 @@ public partial class RoomLibrary : Room
 
     /// <summary>Scene 2 opens with the camera leaving Aionia and finding Yoruka among the shelves,
     /// and only then does she think about approaching her - which is also where the objective
-    /// ("Approach the student") comes from.</summary>
+    /// ("Approach the student") comes from. Requires exclamation mark interaction first.</summary>
     private void CheckYorukaPan()
     {
         if (_yorukaPanPlayed || _panTrigger == null) return;
+
+        // Require exclamation mark interaction first
+        bool exclamationActivated = GameStateManager.Instance?.GetFlag("library_yoruka_exclamation_activated") ?? false;
+        if (!exclamationActivated) return;
 
         Player player = Player;
         if (player == null || !player.IsAlive) return;
@@ -348,6 +363,8 @@ public partial class RoomLibrary : Room
         _yorukaSentOff = false;
         _walkAndTalkPlayed = false;
         _yorukaPanPlayed = false;
+        _yorukaExclamation?.ResetState();
+        GameStateManager.Instance?.SetFlag("library_yoruka_exclamation_activated", false);
         _yoruka?.Show();
         _yorukaItem?.Hide();
         _yorukaWaiting?.Hide();

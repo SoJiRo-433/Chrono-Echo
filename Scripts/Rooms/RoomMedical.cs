@@ -27,6 +27,8 @@ public partial class RoomMedical : Room
     private Switch _plate;
     private Door _shutter;
     private Switch _generator;
+    private Switch _generatorExclamation;    // exclamation mark for generator
+    private Switch _adellaineExclamation;    // exclamation mark for Adellaine encounter
     private StasisField _stasis;
     private SequenceTerminal _terminal;
     private Inspectable _case;
@@ -108,6 +110,16 @@ public partial class RoomMedical : Room
         // terminal all sit where the map puts them: the field is the blue disc on the room's east
         // side, the puddles are the row of small objects beside it.
         _generator = Add(new Switch { RequiredHoldSeconds = 0f, HoldActivationSeconds = 15f, RequireHeldInteraction = true, FlagToSet = "medical_generator_active" }, "Generator", P(115f, 22f));
+
+        // Exclamation mark at generator - must interact first
+        _generatorExclamation = Add(new Switch
+        {
+            IsPressurePlate = false,
+            StaysOn = true,
+            FlagToSet = "medical_generator_exclamation_activated",
+            SimpleLabel = "!",
+            InteractionSize = new Vector2(32f, 32f)
+        }, "GeneratorExclamation", P(115f, 12f)); // Above generator
         // Everything in this room keeps at least one clear body-length from everything else, so E
         // always lands on the thing the player is standing in front of. The terminal used to sit
         // against the notes and the whiteboard, which meant the nearest-interactable pick never
@@ -127,6 +139,17 @@ public partial class RoomMedical : Room
         _examines.Add(Add(new Inspectable { Caption = "NOTES", Size = S(21f, 15f), DrawBox = false, FirstDialogueId = "level4_notes", FlagToSet = "medical_exam_notes" }, "AdellaineNotes", P(165f, 13f)));
         _examines.Add(Add(new Inspectable { Caption = "WHITEBOARD", Size = S(23f, 15f), DrawBox = false, FirstDialogueId = "level4_whiteboard", FlagToSet = "medical_exam_whiteboard" }, "Whiteboard", P(75f, 92f)));
         _adellaine = Add(new Inspectable { Caption = "ADELLAINE", Size = S(20f, 20f), DrawBox = false, FirstDialogueId = "level4_triage_encounter", CharacterSheetPath = CharacterSprite.FrontSpritePath(GameStateManager.Adellaine) }, "Adellaine", P(45f, 92f));
+        _adellaine.Hide();
+
+        // Exclamation mark at Adellaine - must interact first to unlock encounter
+        _adellaineExclamation = Add(new Switch
+        {
+            IsPressurePlate = false,
+            StaysOn = true,
+            FlagToSet = "medical_adellaine_exclamation_activated",
+            SimpleLabel = "!",
+            InteractionSize = new Vector2(32f, 32f)
+        }, "AdellaineExclamation", P(45f, 82f)); // Above Adellaine
         _adellaine.Hide();
         Add(new Inspectable { Caption = "YORUKA", Size = S(20f, 20f), DrawBox = false, FirstDialogueId = "level4_yoruka",
             CharacterSheetPath = CharacterSprite.FrontSpritePath(GameStateManager.Yoruka) }, "Yoruka", P(88f, 92f));
@@ -170,9 +193,20 @@ public partial class RoomMedical : Room
             bool unlocked = state?.GetFlag("medical_keypad_open") == true;
             if (unlocked && _plate.IsActivated) _shutter.Open(); else _shutter.Close();
         }
+
+        // Generator encounter requires exclamation mark first
         if (!_triageStarted && _shutter?.IsOpen == true && Player.WorldPosition.Y < 236)
         {
-            _triageStarted = true; _adellaine?.Show(); Dialogue?.StartDialogue("level4_triage_encounter");
+            bool genExclamation = state?.GetFlag("medical_generator_exclamation_activated") ?? false;
+            bool adellaineExclamation = state?.GetFlag("medical_adellaine_exclamation_activated") ?? false;
+
+            // Both exclamation marks must be activated for the triage encounter
+            if (genExclamation && adellaineExclamation)
+            {
+                _triageStarted = true;
+                _adellaine?.Show();
+                Dialogue?.StartDialogue("level4_triage_encounter");
+            }
         }
         int examined = 0; foreach (Inspectable item in _examines) if (item.HasBeenExamined) examined++;
         if (examined >= 3 && _terminal != null) _terminal.Show();
@@ -185,6 +219,10 @@ public partial class RoomMedical : Room
     protected override void ResetPuzzles()
     {
         base.ResetPuzzles(); _triageStarted = false; _waitUpPlayed = false;
+        _generatorExclamation?.ResetState();
+        _adellaineExclamation?.ResetState();
+        GameStateManager.Instance?.SetFlag("medical_generator_exclamation_activated", false);
+        GameStateManager.Instance?.SetFlag("medical_adellaine_exclamation_activated", false);
         foreach (Inspectable item in _examines) item.Show();
         _terminal?.Hide();
     }

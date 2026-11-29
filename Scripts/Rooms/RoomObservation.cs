@@ -23,6 +23,8 @@ public partial class RoomObservation : Room
     private readonly List<ValveWheel> _valves = new();
     private Door _galleryGate;
     private Switch _consoleA, _consoleB, _consoleC;
+    private Switch _felixExclamation;       // exclamation mark for Felix at window
+    private Switch _conduitExclamation;     // exclamation mark for conduit entry
     private Inspectable _felixAtWindow;
     private Inspectable _felixAtDoor;
     private bool _felixMoved;
@@ -87,6 +89,16 @@ public partial class RoomObservation : Room
         _felixAtWindow = Add(new Inspectable { Caption = "FELIX", Size = S(22f, 22f), DrawBox = false, FirstDialogueId = "level5_felix_window",
             CharacterSheetPath = CharacterSprite.FrontSpritePath(GameStateManager.Felix) }, "Felix", P(455f, 80f));
         _felixAtWindow.Hide();
+
+        // Exclamation mark at Felix window - must interact first
+        _felixExclamation = Add(new Switch
+        {
+            IsPressurePlate = false,
+            StaysOn = true,
+            FlagToSet = "observation_felix_exclamation_activated",
+            SimpleLabel = "!",
+            InteractionSize = new Vector2(32f, 32f)
+        }, "FelixExclamation", P(455f, 70f)); // Above Felix at window
 
         // Scene 3's tail, and the sheet's second F: once the footage has been read he is waiting at
         // the security room's door rather than at the window. He stands clear of the doorway itself,
@@ -154,6 +166,16 @@ public partial class RoomObservation : Room
         AddValveSection(3, new Vector2(38, 314), new Vector2(188, 335), new Vector2(225, 335));
 
         _conduitTrigger = Add(new FloorMarker { Caption = "", Size = S(60f, 26f), Fill = new Color(0.4f, 0.85f, 0.9f, 0.04f), Outline = new Color(0.5f, 0.9f, 0.95f, 0.15f) }, "ConduitTrigger", P(132f, 228f));
+
+        // Exclamation mark at conduit entry - must interact first
+        _conduitExclamation = Add(new Switch
+        {
+            IsPressurePlate = false,
+            StaysOn = true,
+            FlagToSet = "observation_conduit_exclamation_activated",
+            SimpleLabel = "!",
+            InteractionSize = new Vector2(32f, 32f)
+        }, "ConduitExclamation", P(132f, 218f)); // Above conduit trigger
     }
 
     /// <summary>One lane's trio: the valve wheel (held for six seconds, suppressing the lane for
@@ -196,7 +218,14 @@ public partial class RoomObservation : Room
         // opened from here rather than from a plate or a console link.
         if (GameStateManager.Instance?.GetFlag("observation_lock_open") == true) _galleryGate?.Open();
         if (GameStateManager.Instance?.GetFlag("observation_lock_open") == true && !_windowDialoguePlayed)
-        { _windowDialoguePlayed = true; _felixAtWindow?.Show(); }
+        {
+            bool felixExclamation = GameStateManager.Instance?.GetFlag("observation_felix_exclamation_activated") ?? false;
+            if (felixExclamation)
+            {
+                _windowDialoguePlayed = true;
+                _felixAtWindow?.Show();
+            }
+        }
 
         // Felix already moved to the door after the window conversation (see OnDialogueEnded).
         // This block is kept for safety but will not run since _felixMoved is already true.
@@ -217,10 +246,15 @@ public partial class RoomObservation : Room
 
     /// <summary>Scene 4 opens with the conduit's objective and the six-second hold, which the
     /// design doc puts in an Objective and an Instructions line. It fires when she reaches the
-    /// conduit's mouth, so she reads it before the first lane rather than never.</summary>
+    /// conduit's mouth, so she reads it before the first lane rather than never.
+    /// Requires exclamation mark interaction first.</summary>
     private void CheckConduitIntro()
     {
         if (_conduitIntroPlayed || _conduitTrigger == null) return;
+
+        // Require exclamation mark interaction first
+        bool exclamationActivated = GameStateManager.Instance?.GetFlag("observation_conduit_exclamation_activated") ?? false;
+        if (!exclamationActivated) return;
 
         Player player = Player;
         if (player == null || !player.IsAlive) return;
@@ -257,6 +291,10 @@ public partial class RoomObservation : Room
     protected override void ResetPuzzles()
     {
         base.ResetPuzzles(); _aActivatedAt = _bActivatedAt = _cActivatedAt = -1f; _bWasActive = _cWasActive = false; _windowDialoguePlayed = false; _footageDialoguePlayed = false; _conduitIntroPlayed = false; _felixMoved = false; _felixAtDoor?.Hide();
+        _felixExclamation?.ResetState();
+        _conduitExclamation?.ResetState();
+        GameStateManager.Instance?.SetFlag("observation_felix_exclamation_activated", false);
+        GameStateManager.Instance?.SetFlag("observation_conduit_exclamation_activated", false);
         foreach (CrackingGlassTile tile in _glass) tile.ResetState();
     }
     private void OnDialogueEnded(string dialogueId)

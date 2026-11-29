@@ -11,8 +11,7 @@ using Godot;
 /// Every wall, and every part of the map that is not a room, is collision only
 /// (<see cref="Obstacle.DrawBox"/> clear) - the map is the drawing. What the map cannot draw is the
 /// machinery, so the overlays are the six blue tiles, the six skybridge panels, the three stair
-/// steps and the jump line between them, the plates and their dotted stand spots, the three doors
-/// and the captions.
+/// steps, the plates and their dotted stand spots, the three doors and the captions.
 ///
 /// The five beats are the ones the level has always had, out of the same primitives the other
 /// levels use:
@@ -20,10 +19,10 @@ using Godot;
 ///   1. entry hall      - FluctuatingTile blue tiles (deadly) and a Door with CloseDelaySeconds = 5
 ///   2. glass skybridge - FluctuatingTile platforms (GapWhenAbsent), a checkpoint on the lower
 ///                        walkway, and the timed "atrium_bridge" conversation
-///   3. terminal        - two consoles that have to be live at the same moment AND show the same
-///                        four-symbol sequence
-///   4. stairway        - TimeStainStep, which only an Echo can make solid, plus one missing step
-///                        that has to be jumped
+///   3. terminal        - BOTH consoles must be activated simultaneously (or Yoruka's decode)
+///   4. stairway        - An exclamation mark at the foot must be interacted with first to unlock
+///                        the stairway dialogue. Once both consoles are activated, the stairs become
+///                        permanently solid and the jump gap is removed - auto-complete, no Echo needed.
 ///   5. observation deck- three marked spots, the third held while the player stands on the second
 ///
 /// Everything a tile does on its own it does on its own; this class owns only the rules that span
@@ -60,6 +59,7 @@ public partial class RoomAtrium : Room
     private Switch _windowSpotA;
     private Switch _windowSpotB;
     private Switch _windowSpotC;
+    private Switch _stairExclamation;        // exclamation mark before the stairs
     private FloorMarker _bridgeTrigger;
     private FloorMarker _terminalTrigger;
     private FloorMarker _jumpGap;
@@ -80,6 +80,7 @@ public partial class RoomAtrium : Room
     private bool _terminalRevealPlayed;
     private bool _stairwayTalkPlayed;
     private bool _checkpointReached;
+    private bool _stairsCompleted;            // auto-complete state for stairs
     private float _jumpGapGraceRemaining;
     #endregion
 
@@ -171,11 +172,14 @@ public partial class RoomAtrium : Room
         _terminalRevealPlayed = false;
         _stairwayTalkPlayed = false;
         _checkpointReached = false;
+        _stairsCompleted = false;
         _jumpGapGraceRemaining = 0f;
 
         foreach (TimeStainStep step in _stairSteps) step.ResetState();
+        _stairExclamation?.ResetState();   // reset stair exclamation mark switch
         GameStateManager.Instance?.SetFlag(WindowSpotOneFlag, false);   // spot 1 must be marked again
         GameStateManager.Instance?.SetFlag("atrium_checkpoint", false);
+        GameStateManager.Instance?.SetFlag("atrium_stair_exclamation_activated", false);
     }
     #endregion
 
@@ -426,14 +430,24 @@ public partial class RoomAtrium : Room
         }, "TerminalTrigger", P(80f, 150f));
     }
 
-    /// <summary>Scene 4. The stairway: three steps that are holes until an Echo stains them, and one
-    /// missing step between the first and the second that no stain can cover - it has to be jumped.
-    /// Stepping into the tube is what plays the family-rumour conversation.</summary>
+    /// <summary>Scene 4. The stairway: three steps that are holes until the terminal puzzle is solved.
+    /// An exclamation mark just before the stairs triggers the terminal dialogue, then Yoruka's stairway dialogue.
+    /// Once both consoles are activated, the stairs become permanently solid and the jump is removed.</summary>
     private void BuildStairway()
     {
         Wall("Stair west wall", new Vector2(154, 76), new Vector2(6, 68));
         Wall("Stair east wall", new Vector2(216, 76), new Vector2(6, 68));
         Caption("StairMarker", "BROKEN STAIRWAY", new Vector2(160, 62), new Vector2(90, 12));
+
+        // Exclamation mark just before the staircase - triggers terminal dialogue on interaction
+        _stairExclamation = Add(new Switch
+        {
+            IsPressurePlate = false,
+            StaysOn = true,
+            FlagToSet = "atrium_stair_exclamation_activated",
+            SimpleLabel = "!",
+            InteractionSize = new Vector2(32f, 32f)
+        }, "StairExclamation", P(160f, 144f));
 
         _stairSteps.Add(Add(new TimeStainStep { Size = S(56f, 20f), StainSeconds = 3f },
                             "Step1", P(160f, 118f)));
@@ -533,7 +547,8 @@ public partial class RoomAtrium : Room
     #region Scene 3 - the glitched terminal
     /// <summary>Walking up to the consoles introduces the puzzle: she can let Yoruka decode it or
     /// set the codes herself. It is a zone rather than an interactable so that E, right here, is
-    /// free for the consoles that are the puzzle.</summary>
+    /// free for the consoles that are the puzzle.
+    /// Also triggered by the exclamation mark before the stairs.</summary>
     private void CheckTerminalIntro()
     {
         if (_terminalIntroPlayed || _terminalTrigger == null) return;
@@ -546,8 +561,16 @@ public partial class RoomAtrium : Room
         Dialogue?.StartDialogue(TerminalDialogueId);
     }
 
-    /// <summary>Either console opens the stairway gate when the player interacts with it (presses E).
-    /// The console stays activated. Yoruka's decode flag still works as a fallback.</summary>
+    /// <summary>Triggers the terminal dialogue from the exclamation mark interaction.</summary>
+    public void TriggerTerminalFromExclamation()
+    {
+        if (_terminalIntroPlayed) return;
+        _terminalIntroPlayed = true;
+        Dialogue?.StartDialogue(TerminalDialogueId);
+    }
+
+    /// <summary>BOTH consoles must be activated to open the stairway gate.
+    /// Yoruka's decode flag still works as a fallback.</summary>
     private void CheckGlitchedTerminal()
     {
         if (_stairwayGate == null || _stairwayGate.IsOpen) return;
@@ -556,8 +579,39 @@ public partial class RoomAtrium : Room
         bool consoleAActivated = _consoleA?.IsActivated ?? false;
         bool consoleBActivated = _consoleB?.IsActivated ?? false;
 
-        if (consoleAActivated || consoleBActivated || solvedByYoruka)
+        if ((consoleAActivated && consoleBActivated) || solvedByYoruka)
+        {
             _stairwayGate.Open();
+            // Auto-complete the stairs: make them permanently solid, remove jump gap
+            CompleteStairway();
+        }
+    }
+
+    /// <summary>Called when both consoles are activated. Makes the stairway permanently
+    /// climbable without needing Echo stains or the jump mechanic.</summary>
+    private void CompleteStairway()
+    {
+        if (_stairsCompleted) return;
+        _stairsCompleted = true;
+
+        // Make all stair steps permanently stained (solid for practical purposes)
+        foreach (TimeStainStep step in _stairSteps)
+        {
+            step.StainSeconds = float.MaxValue;
+            // Use reflection to set the private _stainTimer field
+            var timerField = typeof(TimeStainStep).GetField("_stainTimer", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            timerField?.SetValue(step, float.MaxValue);
+            step.QueueRedraw();
+        }
+
+        // Hide the jump gap marker
+        if (_jumpGap != null) _jumpGap.Visible = false;
+
+        // Remove the jump gap from fall checks by nulling it
+        _jumpGap = null;
+
+        // Update objective
+        Dialogue?.SetObjective("Climb the restored stairs to the observation deck.");
     }
 
     /// <summary>Whichever route opened the stairway gate, the same reveal plays afterwards. Polled
@@ -577,18 +631,32 @@ public partial class RoomAtrium : Room
 
     #region Scene 4 - the stairway conversation
     /// <summary>The blueprint's "dialogue choice about Yoruka's family rumours on the third landing".
-    /// It fires the first time Aionia sets foot in the stair tube, so the beat and its choice land
-    /// before the climb rather than never.</summary>
+    /// It fires the first time Aionia sets foot in the stair tube AFTER interacting with
+    /// the exclamation mark, so the beat and its choice land before the climb rather than never.</summary>
     private void CheckStairwayTalk()
     {
         if (_stairwayTalkPlayed) return;
+
+        // Require the exclamation mark to be activated first
+        bool exclamationActivated = GameStateManager.Instance?.GetFlag("atrium_stair_exclamation_activated") ?? false;
+        if (!exclamationActivated) return;
 
         Player player = Player;
         if (player == null || !player.IsAlive) return;
         if (!_stairwayTalkZone.Intersects(player.Bounds)) return;
 
-        _stairwayTalkPlayed = true;
-        Dialogue?.StartDialogue("atrium_stairway");
+        // Exclamation mark was interacted with - trigger terminal dialogue first
+        // (only if terminal hasn't been played yet)
+        if (!_terminalIntroPlayed)
+        {
+            TriggerTerminalFromExclamation();
+        }
+        else
+        {
+            // Terminal already played, go straight to stairway dialogue
+            _stairwayTalkPlayed = true;
+            Dialogue?.StartDialogue("atrium_stairway");
+        }
     }
     #endregion
 
@@ -607,7 +675,10 @@ public partial class RoomAtrium : Room
     ///
     /// The bridge also honours the leap, the same rule the stairway uses: mid-leap she is not
     /// standing on anything, so a jump carries her over a panel that has gone and she only has to
-    /// find a solid one on the way down.</summary>
+    /// find a solid one on the way down.
+    ///
+    /// Once the stairs are completed (both consoles activated), the steps become permanently solid
+    /// and the jump gap is removed - no more falls on the stairway.</summary>
     private void CheckFalls(float delta)
     {
         Player player = Player;
@@ -620,25 +691,29 @@ public partial class RoomAtrium : Room
 
         if (!player.IsAirborne)
         {
-            foreach (TimeStainStep step in _stairSteps)
-                if (!step.IsStained && step.Bounds.Intersects(box)) { Fall(player, _stairwayFallRespawn); return; }
-
-            if (_jumpGap != null && _jumpGap.Bounds.Intersects(box))
+            // Stairway falls: only check if stairs are NOT completed
+            if (!_stairsCompleted)
             {
-                // Room physics runs before Player physics. Give Space one brief window to be
-                // processed by Player.Jump before declaring contact with the gap a fall.
-                if (_jumpGapGraceRemaining <= 0f) _jumpGapGraceRemaining = 0.15f;
-                else
+                foreach (TimeStainStep step in _stairSteps)
+                    if (!step.IsStained && step.Bounds.Intersects(box)) { Fall(player, _stairwayFallRespawn); return; }
+
+                if (_jumpGap != null && _jumpGap.Bounds.Intersects(box))
                 {
-                    _jumpGapGraceRemaining = Mathf.Max(0f, _jumpGapGraceRemaining - delta);
-                    if (_jumpGapGraceRemaining <= 0f)
+                    // Room physics runs before Player physics. Give Space one brief window to be
+                    // processed by Player.Jump before declaring contact with the gap a fall.
+                    if (_jumpGapGraceRemaining <= 0f) _jumpGapGraceRemaining = 0.15f;
+                    else
                     {
-                        Fall(player, _stairwayFallRespawn);
-                        return;
+                        _jumpGapGraceRemaining = Mathf.Max(0f, _jumpGapGraceRemaining - delta);
+                        if (_jumpGapGraceRemaining <= 0f)
+                        {
+                            Fall(player, _stairwayFallRespawn);
+                            return;
+                        }
                     }
                 }
+                else _jumpGapGraceRemaining = 0f;
             }
-            else _jumpGapGraceRemaining = 0f;
 
             foreach (FluctuatingTile tile in _bridgeTiles)
                 if (!tile.IsPresent && tile.Bounds.Intersects(footprint)) { Fall(player, _bridgeFallRespawn); return; }

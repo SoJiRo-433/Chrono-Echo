@@ -161,13 +161,11 @@ public partial class Room08Facility : Room
         Add(new FloorMarker { Caption = "AIONIA'S ECHO", Size = S(26, 22), DottedRing = true }, "AioniaEcho", P(375, 83));
         Add(new Inspectable { Caption = "CLASSROOM MEMORY (E)", Size = S(22, 18), DrawBox = false, FirstDialogueId = "level8_classroom", RepeatDialogueId = "level8_classroom" }, "ClassroomMemory", P(375, 83));
 
-        _craneLever = Add(new Switch { IsPressurePlate = true, PlateRadius = 20 }, "CraneLever", P(306, 264));
+        _craneLever = Add(new Switch { IsPressurePlate = true, PlateRadius = 20, ShowBody = false }, "CraneLever", P(306, 264));
         _farPad = Add(new Switch { IsPressurePlate = true, PlateRadius = 20 }, "FarPad", P(485, 260));
         Add(new FloorMarker { Caption = "CRANE BRAKE - ECHO 1", Size = S(56, 12), DottedRing = true }, "LeverMarker", P(286, 250));
         Add(new FloorMarker { Caption = "FAR PAD - ECHO 2", Size = S(48, 12), DottedRing = true }, "FarPadMarker", P(462, 247));
         _balconyDoor = Add(new Door { Size = S(10, 34), RequiresSwitch = false }, "BalconyDoor", P(423, 260));
-        Add(new FloorMarker { Caption = "CRATE DROP ZONE", Size = S(84, 40), Fill = new Color(1, .2f, .15f, .16f), Outline = new Color(1, .35f, .2f, .65f) }, "CrateZone", P(248, 228));
-
         _crystalOne = Crystal("CrystalOne", 160, 330); _crystalTwo = Crystal("CrystalTwo", 230, 305); _crystalThree = Crystal("CrystalThree", 290, 335);
         Add(new FloorMarker { Caption = "CHRONAL RESONANCE CHAMBER", Size = S(140, 14), DrawBox = false }, "ChamberLabel", P(139, 350));
 
