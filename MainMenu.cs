@@ -50,6 +50,7 @@ public partial class MainMenu : Control
     private void OnStartPressed()
     {
         AudioManager.Instance?.PlayEffect("res://Assets/Audio/SFX/UI/strtgamebuttonClickui.mp3");
+        StopMenuAudio();
         if (SaveManager.HasGame)
             SaveManager.LoadSlot(GetTree(), SaveManager.LastSlot); // Continue
         else
@@ -60,6 +61,7 @@ public partial class MainMenu : Control
     {
         if (!SaveManager.HasGame)
         {
+            StopMenuAudio();
             SaveManager.NewGame(GetTree());
             return;
         }
@@ -68,13 +70,22 @@ public partial class MainMenu : Control
             this,
             "New Game",
             "You already have a game in progress.\nStarting a new game will overwrite it. Continue?",
-            () => SaveManager.NewGame(GetTree()),
+            () => { StopMenuAudio(); SaveManager.NewGame(GetTree()); },
             "Overwrite");
     }
 
     private void OnLoadGamePressed()
     {
-        SlotPicker.Open(this, SlotPickerMode.Load);
+        SlotPicker picker = SlotPicker.Open(this, SlotPickerMode.Load);
+        picker.Chosen += StopMenuAudio;
+    }
+
+    private void StopMenuAudio()
+    {
+        // The menu video has a separate audio output from the shared music player.
+        // Stop both sources before a room starts its own soundtrack.
+        _video?.Stop();
+        AudioManager.Instance?.StopMusic();
     }
 
     private void OnCGsPressed()

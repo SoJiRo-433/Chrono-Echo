@@ -78,6 +78,11 @@ public partial class AudioManager : Node
         player.Play();
     }
 
+    public void StopMusic()
+    {
+        _music?.Stop();
+    }
+
     public void SetWalking(bool walking)
     {
         if (walking)
