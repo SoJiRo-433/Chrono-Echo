@@ -18,6 +18,7 @@ public partial class AudioManager : Node
     public override void _Ready()
     {
         _music = CreatePlayer("Music", MusicBusName);
+        _music.Finished += RestartBackgroundMusic;
         _walking = CreatePlayer("Walking", SfxBusName);
         _effects = new[]
         {
@@ -57,6 +58,14 @@ public partial class AudioManager : Node
         _music.Stop();
         _music.Stream = stream;
         _music.Play();
+    }
+
+    private void RestartBackgroundMusic()
+    {
+        // Some imported WAV tracks do not honor their loop setting consistently. Restart the
+        // currently selected soundtrack when it finishes; Stop() during a room change does not
+        // emit Finished, so this cannot bring an old menu or danger track back.
+        if (_music?.Stream != null) _music.Play();
     }
 
     public void PlayEffect(string path)
