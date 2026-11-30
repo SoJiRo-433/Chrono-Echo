@@ -9,6 +9,7 @@ public partial class Switch : Node2D, IInteractable, IHeldInteractable, IUpdatab
     #region Private state
     private bool _isActivated;
     private bool _isPressurePlate;
+    private Color _inactiveColor = new Color(0.85f, 0.75f, 0.2f);
     private bool _staysOn = true;
     private float _plateRadius = 28f;
     private Door _linkedDoor;
@@ -36,6 +37,7 @@ public partial class Switch : Node2D, IInteractable, IHeldInteractable, IUpdatab
     [Export] public string FlagToSet { get => _flagToSet; set => _flagToSet = value ?? ""; }
 
     [Export] public bool IsPressurePlate { get => _isPressurePlate; set { _isPressurePlate = value; QueueRedraw(); } }
+    [Export] public Color InactiveColor { get => _inactiveColor; set { _inactiveColor = value; QueueRedraw(); } }
     [Export] public bool StaysOn { get => _staysOn; set => _staysOn = value; }
     [Export] public float PlateRadius { get => _plateRadius; set { _plateRadius = Mathf.Max(4f, value); QueueRedraw(); } }
 
@@ -232,7 +234,7 @@ public partial class Switch : Node2D, IInteractable, IHeldInteractable, IUpdatab
     #region Drawing
     public override void _Draw()
     {
-        Color fill = _isActivated ? new Color(0.62f, 1f, 0.62f) : new Color(0.85f, 0.75f, 0.2f);
+        Color fill = _isActivated ? new Color(0.62f, 1f, 0.62f) : _inactiveColor;
         float radius = _isPressurePlate ? _plateRadius : 12f;
         DrawCircle(Vector2.Zero, radius, fill);
         DrawArc(Vector2.Zero, radius, 0f, Mathf.Tau, 32, new Color(0.2f, 0.2f, 0.2f), 2f);

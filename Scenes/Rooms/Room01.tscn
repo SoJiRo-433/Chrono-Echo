@@ -51,6 +51,7 @@ position = Vector2(978, 554)
 script = ExtResource("5_sw")
 LinkedDoorPath = NodePath("../SecurityDoor")
 IsPressurePlate = true
+InactiveColor = Color(0.45, 0.78, 1, 1)
 PlateRadius = 30.0
 
 [node name="SpawnMarker" type="Node2D" parent="." unique_id=1149224534]

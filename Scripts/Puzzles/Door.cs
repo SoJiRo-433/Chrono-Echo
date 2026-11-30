@@ -10,6 +10,7 @@ public partial class Door : Node2D, IInteractable
     #region Private state
     private bool _isOpen;
     private Vector2 _size = new Vector2(32f, 128f);
+    private Color _closedColor = new Color(0.55f, 0.3f, 0.1f);
     private bool _requiresSwitch = true;
     private string _openedFlag = "";
     private string _approachDialogueId = "";
@@ -28,6 +29,7 @@ public partial class Door : Node2D, IInteractable
 
     #region Public properties
     [Export] public Vector2 Size { get => _size; set { _size = value; QueueRedraw(); } }
+    [Export] public Color ClosedColor { get => _closedColor; set { _closedColor = value; QueueRedraw(); } }
     [Export] public bool RequiresSwitch { get => _requiresSwitch; set => _requiresSwitch = value; }
 
     [Export] public string OpenedFlag { get => _openedFlag; set => _openedFlag = value ?? ""; }
@@ -221,7 +223,7 @@ public partial class Door : Node2D, IInteractable
         if (_isOpen)
             DrawRect(new Rect2(Vector2.Zero, _size), new Color(0.3f, 0.8f, 0.3f, 0.8f), false, 2f);   // open: green outline
         else
-            DrawRect(new Rect2(Vector2.Zero, _size), new Color(0.55f, 0.3f, 0.1f));                    // closed: solid brown
+            DrawRect(new Rect2(Vector2.Zero, _size), _closedColor);                                    // closed: solid brown
 
         if (_closeTimer <= 0f) return;
 

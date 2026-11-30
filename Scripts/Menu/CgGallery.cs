@@ -30,16 +30,12 @@ public partial class CgGallery : Control
     private const float CardWidth = 300f;
     private const float CardHeight = 170f;
 
-    // The CGs the demo actually shows. Two come out of the pendant's memory flash - the flash
-    // itself, and the headache that follows it - and the third is the Atrium's observation-window
-    // memory, which the Level 3 blueprint calls for ("CG: Aionia and Felix").
-    // No CG art ships with the repo, so all three point at the one memory image; the gallery
-    // still keeps them apart by flag, and draws "???" until each is unlocked.
+    // The CGs shown in Level 1: the pendant's memory flash and the headache that follows it.
+    // Both use the same memory image and stay hidden until their flags are unlocked.
     public static readonly CgEntry[] Catalog =
     {
         new CgEntry("pendant_flash", "The Pendant", "touched_pendant", "res://Assets/blue_light_memory.jpg"),
-        new CgEntry("headache", "The Headache", "saw_headache", "res://Assets/blue_light_memory.jpg"),
-        new CgEntry("atrium_window", "Aionia and Felix", "atrium_window_seen", "res://Assets/blue_light_memory.jpg")
+        new CgEntry("headache", "The Headache", "saw_headache", "res://Assets/blue_light_memory.jpg")
     };
 
     public static CgGallery Open(Node parent)

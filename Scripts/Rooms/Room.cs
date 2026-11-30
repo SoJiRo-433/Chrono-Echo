@@ -30,6 +30,7 @@ public partial class Room : Node2D
 	private Vector2 _playerStart = new Vector2(80f, 324f);
 	private Vector2 _exitPosition = new Vector2(980f, 274f);
 	private Vector2 _exitSize = new Vector2(120f, 100f);
+	private bool _drawExitBounds = true;
 	private int _maxEchoes = 3;
 	private float _maxCaptureSeconds = 5f;
 	private bool _loopReplay;
@@ -68,6 +69,7 @@ public partial class Room : Node2D
 	[Export] public Vector2 PlayerStartPosition { get => _playerStart; set => _playerStart = value; }
 	[Export] public Vector2 ExitPosition { get => _exitPosition; set { _exitPosition = value; QueueRedraw(); } }
 	[Export] public Vector2 ExitSize { get => _exitSize; set { _exitSize = value; QueueRedraw(); } }
+	[Export] public bool DrawExitBounds { get => _drawExitBounds; set { _drawExitBounds = value; QueueRedraw(); } }
 	[Export] public int MaxEchoes { get => _maxEchoes; set => _maxEchoes = Mathf.Max(1, value); }
 
 	// How long a single capture window may run before it closes itself. A puzzle never needs more
@@ -290,8 +292,11 @@ public partial class Room : Node2D
 		Vector2 bgSize = new Vector2(Mathf.Max(_roomSize.X, visibleWorld.X), Mathf.Max(_roomSize.Y, visibleWorld.Y));
 		Vector2 bgPosition = (_roomSize - bgSize) * 0.5f;
 		DrawRect(new Rect2(bgPosition, bgSize), new Color(0.09f, 0.09f, 0.13f));
-		DrawRect(ExitBounds, new Color(0.2f, 0.8f, 0.3f, 0.35f));
-		DrawRect(ExitBounds, new Color(0.3f, 1f, 0.4f), false, 2f);
+		if (_drawExitBounds)
+		{
+			DrawRect(ExitBounds, new Color(0.2f, 0.8f, 0.3f, 0.35f));
+			DrawRect(ExitBounds, new Color(0.3f, 1f, 0.4f), false, 2f);
+		}
 	}
 	#endregion
 

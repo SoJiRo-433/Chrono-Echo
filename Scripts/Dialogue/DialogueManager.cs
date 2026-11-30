@@ -1301,10 +1301,7 @@ public partial class DialogueManager : Node
 	private bool IsSkippingActiveAndAllowed() =>
 		(_skipToggled || Input.IsKeyPressed(Key.Ctrl)) && CanSkipCurrentLine();
 
-	/// <summary>The CG plate behind the box. Two things can put a picture there: the pendant's
-	/// flash, which is the memory the whole game opens with, and any node that declares one of its
-	/// own - the Atrium's window shows its CG while she is remembering and drops it for the beats
-	/// that are back in the room.</summary>
+	/// <summary>The CG plate behind the box. Only the Level 1 pendant flash shows a picture here.</summary>
 	private void RefreshPlate()
 	{
 		if (_memoryImage == null) return;
@@ -1797,33 +1794,26 @@ public partial class DialogueManager : Node
 			.AddNode(new DialogueNode("objective", "Objective")
 				.AddLine("Use your Echo to climb the broken stairs.")));
 
-		// The window's memory carries the CG the blueprint asks for: "CG: Aionia and Felix". The
-		// plate is declared on the memory's own nodes, so it lifts for the beats back in the room.
+		// The Atrium window dialogue uses no CG plate; the memory image is reserved for Level 1.
 		RegisterDialogue(new DialogueData("atrium_window")
 			.AddNode(new DialogueNode("start", "Narrator")
 				.AddLine("In the glass, a version of you is standing next to someone. The glass won't show his face.")
-				.SetPlate(MemoryCgPath)
 				.SetNext("felix1"))
 			.AddNode(new DialogueNode("felix1", "Felix Lasarewitch")
 				.AddLine("You've been staring at that window for an hour.")
 				.AddLine("If something ever happens to me, don't go looking.")
-				.SetPlate(MemoryCgPath)
 				.SetNext("a_again"))
 			.AddNode(new DialogueNode("a_again", "Aionia Avgerinos")
 				.AddLine("Say that again.")
-				.SetPlate(MemoryCgPath)
 				.SetNext("f_joke"))
 			.AddNode(new DialogueNode("f_joke", "Felix Lasarewitch")
 				.AddLine("It was a joke.")
-				.SetPlate(MemoryCgPath)
 				.SetNext("a_wasnt"))
 			.AddNode(new DialogueNode("a_wasnt", "Aionia Avgerinos")
 				.AddLine("It wasn't.")
-				.SetPlate(MemoryCgPath)
 				.SetNext("felt_afraid"))
 			.AddNode(new DialogueNode("felt_afraid", "Aionia Avgerinos")
 				.AddLine("Why did he sound so... afraid?")
-				.SetPlate(MemoryCgPath)
 				.SetNext("f3"))
 			.AddNode(new DialogueNode("f3", "Narrator")
 				.AddLine("FRAGMENT F3 ACQUIRED: The Window.")
