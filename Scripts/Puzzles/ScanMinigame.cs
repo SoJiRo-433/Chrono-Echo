@@ -63,12 +63,35 @@ public partial class ScanMinigame : Node2D, IInteractable
         var shade = new ColorRect { Color = new Color(0.02f, 0.08f, 0.14f, 0.9f) }; shade.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect); _root.AddChild(shade);
         _hint = new Label { Position = new Vector2(300, 80), Size = new Vector2(560, 44), HorizontalAlignment = HorizontalAlignment.Center };
         _hint.AddThemeFontSizeOverride("font_size", 20); _root.AddChild(_hint);
+
         _targets = new Control[2];
-        _targets[0] = new Panel { Position = new Vector2(360, 220), Size = new Vector2(100, 100) };
-        _targets[1] = new Panel { Position = new Vector2(650, 220), Size = new Vector2(100, 100) };
-        for (int i = 0; i < 2; i++) { var label = new Label { Text = i == 0 ? "AIONIA" : "YORUKA", Position = new Vector2(10, 38) }; _targets[i].AddChild(label); _root.AddChild(_targets[i]); }
+        // Aionia (player character) - left
+        var aioniaSprite = CreateCharacterSprite("res://Assets/Characters/player_front.png", new Vector2(360, 220));
+        _targets[0] = aioniaSprite;
+        _root.AddChild(_targets[0]);
+        // Yoruka - right
+        var yorukaSprite = CreateCharacterSprite("res://Assets/Characters/yoruka_front.png", new Vector2(650, 220));
+        _targets[1] = yorukaSprite;
+        _root.AddChild(_targets[1]);
+
         _ring = new Panel { Size = new Vector2(44, 44), MouseFilter = Control.MouseFilterEnum.Ignore };
         _ring.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = new Color(0.3f, 0.9f, 1f, 0.16f), BorderWidthLeft = 3, BorderWidthTop = 3, BorderWidthRight = 3, BorderWidthBottom = 3, BorderColor = new Color(0.5f, 1f, 1f) });
         _root.AddChild(_ring); AddChild(_layer);
+    }
+
+    private Control CreateCharacterSprite(string spritePath, Vector2 position)
+    {
+        var container = new Control { Position = position, Size = new Vector2(120, 160), MouseFilter = Control.MouseFilterEnum.Ignore };
+        var textureRect = new TextureRect
+        {
+            Texture = ResourceLoader.Load<Texture2D>(spritePath),
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            CustomMinimumSize = new Vector2(120, 160)
+        };
+        textureRect.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        container.AddChild(textureRect);
+        return container;
     }
 }

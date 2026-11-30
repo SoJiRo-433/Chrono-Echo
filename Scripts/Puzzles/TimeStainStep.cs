@@ -5,7 +5,8 @@ using Godot;
 /// seconds, and RoomAtrium treats a step that is not stained as a fall.
 ///
 /// Only an Echo stains a step. That is the doc's rule: she follows the path her own past self
-/// makes, and she has to keep up with it.</summary>
+/// makes, and she has to keep up with it.
+/// When PersistStain is true, the stain becomes permanent (used for auto-complete).</summary>
 public partial class TimeStainStep : Obstacle
 {
     #region Private state
@@ -17,10 +18,14 @@ public partial class TimeStainStep : Obstacle
     #region Public properties
     [Export] public float StainSeconds { get => _stainSeconds; set => _stainSeconds = Mathf.Max(0.1f, value); }
 
-    public bool IsStained => _stainTimer > 0f;
+    /// <summary>When true, the stain never expires (permanent solid step). Used for auto-complete.</summary>
+    [Export] public bool PersistStain { get; set; } = false;
 
-    /// <summary>0..1, how much stain is left. Used to fade the drawing out as it expires.</summary>
-    public float StainRatio => _stainSeconds > 0f ? Mathf.Clamp(_stainTimer / _stainSeconds, 0f, 1f) : 0f;
+    public bool IsStained => _stainTimer > 0f || PersistStain;
+
+    /// <summary>0..1, how much stain is left. Used to fade the drawing out as it expires.
+    /// Returns 1 when PersistStain is true.</summary>
+    public float StainRatio => PersistStain ? 1f : (_stainSeconds > 0f ? Mathf.Clamp(_stainTimer / _stainSeconds, 0f, 1f) : 0f);
     #endregion
 
     #region Lifecycle
@@ -35,7 +40,7 @@ public partial class TimeStainStep : Obstacle
     {
         if (GameStateManager.Instance != null && GameStateManager.Instance.IsPaused) return;
 
-        if (_stainTimer > 0f)
+        if (_stainTimer > 0f && !PersistStain)
         {
             _stainTimer = Mathf.Max(0f, _stainTimer - (float)delta);
             QueueRedraw();
@@ -53,6 +58,7 @@ public partial class TimeStainStep : Obstacle
 
     private void Restain()
     {
+        if (PersistStain) return; // Already permanent
         if (Mathf.IsEqualApprox(_stainTimer, _stainSeconds)) return;
         _stainTimer = _stainSeconds;
         QueueRedraw();
@@ -62,8 +68,17 @@ public partial class TimeStainStep : Obstacle
     /// last climb's stains behind.</summary>
     public void ResetState()
     {
-        if (_stainTimer <= 0f) return;
+        if (_stainTimer <= 0f && !PersistStain) return;
         _stainTimer = 0f;
+        QueueRedraw();
+    }
+
+    /// <summary>Permanently stains the step solid (for auto-complete).</summary>
+    public void ForceStain()
+    {
+        if (PersistStain && _stainTimer > 0f) return; // Already permanent
+        PersistStain = true;
+        _stainTimer = 1f; // Non-zero so IsStained returns true
         QueueRedraw();
     }
     #endregion

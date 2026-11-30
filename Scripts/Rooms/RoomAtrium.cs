@@ -62,7 +62,6 @@ public partial class RoomAtrium : Room
     private Switch _windowSpotC;
     private FloorMarker _bridgeTrigger;
     private FloorMarker _terminalTrigger;
-    private FloorMarker _jumpGap;
     private FloorMarker _checkpointMarker;
     private FloorMarker _corridorTrigger;
 
@@ -80,7 +79,7 @@ public partial class RoomAtrium : Room
     private bool _terminalRevealPlayed;
     private bool _stairwayTalkPlayed;
     private bool _checkpointReached;
-    private float _jumpGapGraceRemaining;
+    private bool _stairwayAutoCompleted;
     #endregion
 
     /// <summary>Spot 1 is the one the reflections need first, and it is only ever stood on once, so
@@ -171,7 +170,7 @@ public partial class RoomAtrium : Room
         _terminalRevealPlayed = false;
         _stairwayTalkPlayed = false;
         _checkpointReached = false;
-        _jumpGapGraceRemaining = 0f;
+        _stairwayAutoCompleted = false;
 
         foreach (TimeStainStep step in _stairSteps) step.ResetState();
         GameStateManager.Instance?.SetFlag(WindowSpotOneFlag, false);   // spot 1 must be marked again
@@ -426,32 +425,20 @@ public partial class RoomAtrium : Room
         }, "TerminalTrigger", P(80f, 150f));
     }
 
-    /// <summary>Scene 4. The stairway: three steps that are holes until an Echo stains them, and one
-    /// missing step between the first and the second that no stain can cover - it has to be jumped.
-    /// Stepping into the tube is what plays the family-rumour conversation.</summary>
+    /// <summary>Scene 4. The stairway: three steps that become solid when the terminal is solved
+    /// (by Yoruka or by matching console codes). No jump required - the steps auto-complete.</summary>
     private void BuildStairway()
     {
         Wall("Stair west wall", new Vector2(154, 76), new Vector2(6, 68));
         Wall("Stair east wall", new Vector2(216, 76), new Vector2(6, 68));
         Caption("StairMarker", "BROKEN STAIRWAY", new Vector2(160, 62), new Vector2(90, 12));
 
-        _stairSteps.Add(Add(new TimeStainStep { Size = S(56f, 20f), StainSeconds = 3f },
+        // Three steps - initially holes, become solid when stairway is unlocked
+        _stairSteps.Add(Add(new TimeStainStep { Size = S(56f, 20f), StainSeconds = 0f, PersistStain = true },
                             "Step1", P(160f, 118f)));
-
-        _jumpGap = Add(new FloorMarker
-        {
-            Size = S(56f, 3f),
-            Caption = "JUMP (Space + W/Up)",
-            Fill = new Color(0.03f, 0.02f, 0.06f, 0.75f),
-            Outline = new Color(0.95f, 0.85f, 0.4f, 0.8f),
-            Dashed = true
-        }, "JumpGap", P(160f, 112f));
-
-        // Each step the Echo touches turns solid for three seconds.
-        _stairSteps.Add(Add(new TimeStainStep { Size = S(56f, 20f), StainSeconds = 3f },
+        _stairSteps.Add(Add(new TimeStainStep { Size = S(56f, 20f), StainSeconds = 0f, PersistStain = true },
                             "Step2", P(160f, 92f)));
-
-        _stairSteps.Add(Add(new TimeStainStep { Size = S(56f, 16f), StainSeconds = 3f },
+        _stairSteps.Add(Add(new TimeStainStep { Size = S(56f, 16f), StainSeconds = 0f, PersistStain = true },
                             "Step3", P(160f, 76f)));
 
         _stairwayGate = Add(new Door
@@ -547,7 +534,8 @@ public partial class RoomAtrium : Room
     }
 
     /// <summary>Either console opens the stairway gate when the player interacts with it (presses E).
-    /// The console stays activated. Yoruka's decode flag still works as a fallback.</summary>
+    /// The console stays activated. Yoruka's decode flag still works as a fallback.
+    /// When opened, all three stair steps become permanently solid (auto-complete).</summary>
     private void CheckGlitchedTerminal()
     {
         if (_stairwayGate == null || _stairwayGate.IsOpen) return;
@@ -557,7 +545,20 @@ public partial class RoomAtrium : Room
         bool consoleBActivated = _consoleB?.IsActivated ?? false;
 
         if (consoleAActivated || consoleBActivated || solvedByYoruka)
+        {
             _stairwayGate.Open();
+            AutoCompleteStairway();
+        }
+    }
+
+    private void AutoCompleteStairway()
+    {
+        if (_stairwayAutoCompleted) return;
+        _stairwayAutoCompleted = true;
+        foreach (TimeStainStep step in _stairSteps)
+        {
+            step.ForceStain(); // Make permanently solid
+        }
     }
 
     /// <summary>Whichever route opened the stairway gate, the same reveal plays afterwards. Polled
@@ -593,57 +594,31 @@ public partial class RoomAtrium : Room
     #endregion
 
     #region Scenes 2 and 4 - the falls
-    /// <summary>The skybridge platforms and the stairway steps are both "a floor that is only
-    /// sometimes there". Standing on one while it is gone is a fall: a scratch and a walk back to
-    /// the start of that stretch, not a life - the puzzle is the timing.
-    ///
-    /// What counts as "standing on" differs between the two on purpose. A stair step drops her as
-    /// soon as her body touches an unstained one, which is what makes the climb need the Echo. A
-    /// bridge panel only drops her when the ground she is actually standing on has gone - her own
-    /// footprint, not the shoulders that overhang the next panel. Measuring the whole body there
-    /// made two safe places count as falls: landing in the middle of a solid panel with an absent
-    /// neighbour, and walking the lower walkway under the bridge, whose north strip her body
-    /// reaches up into the panels above it.
-    ///
-    /// The bridge also honours the leap, the same rule the stairway uses: mid-leap she is not
-    /// standing on anything, so a jump carries her over a panel that has gone and she only has to
-    /// find a solid one on the way down.</summary>
+    /// <summary>The skybridge platforms are "a floor that is only sometimes there". Standing on one
+    /// while it is gone is a fall: a scratch and a walk back. The stairway steps become permanently
+    /// solid once the terminal is solved (no more jump/Echo needed).</summary>
     private void CheckFalls(float delta)
     {
         Player player = Player;
         if (player == null || !player.IsAlive) return;
 
-        Rect2 box = player.Bounds;
         Rect2 footprint = new Rect2(
             player.WorldPosition - new Vector2(FallFootprintRadius, FallFootprintRadius),
             new Vector2(FallFootprintRadius * 2f, FallFootprintRadius * 2f));
 
         if (!player.IsAirborne)
         {
-            foreach (TimeStainStep step in _stairSteps)
-                if (!step.IsStained && step.Bounds.Intersects(box)) { Fall(player, _stairwayFallRespawn); return; }
-
-            if (_jumpGap != null && _jumpGap.Bounds.Intersects(box))
+            // Stairway: only check falls if not yet auto-completed
+            if (!_stairwayAutoCompleted)
             {
-                // Room physics runs before Player physics. Give Space one brief window to be
-                // processed by Player.Jump before declaring contact with the gap a fall.
-                if (_jumpGapGraceRemaining <= 0f) _jumpGapGraceRemaining = 0.15f;
-                else
-                {
-                    _jumpGapGraceRemaining = Mathf.Max(0f, _jumpGapGraceRemaining - delta);
-                    if (_jumpGapGraceRemaining <= 0f)
-                    {
-                        Fall(player, _stairwayFallRespawn);
-                        return;
-                    }
-                }
+                foreach (TimeStainStep step in _stairSteps)
+                    if (!step.IsStained && step.Bounds.Intersects(player.Bounds)) { Fall(player, _stairwayFallRespawn); return; }
             }
-            else _jumpGapGraceRemaining = 0f;
 
+            // Skybridge
             foreach (FluctuatingTile tile in _bridgeTiles)
                 if (!tile.IsPresent && tile.Bounds.Intersects(footprint)) { Fall(player, _bridgeFallRespawn); return; }
         }
-        else _jumpGapGraceRemaining = 0f;
     }
 
     private void Fall(Player player, Vector2 respawn)

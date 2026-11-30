@@ -122,15 +122,15 @@ public partial class RoomMedical : Room
         // The four things worth examining: the cot on the bed at the north-west corner, the notes
         // on the panel along the north wall, the whiteboard on the panel below it, and the supply
         // cabinet out on the floor among the desks.
-        _examines.Add(Add(new Inspectable { Caption = "STASIS COT", Size = S(23f, 15f), DrawBox = false, FirstDialogueId = "level4_cot", FlagToSet = "medical_exam_cot" }, "StasisCot", P(65f, 24f)));
-        _examines.Add(Add(new Inspectable { Caption = "SUPPLY CABINET", Size = S(23f, 15f), DrawBox = false, FirstDialogueId = "level4_cabinet", FlagToSet = "medical_exam_cabinet" }, "SupplyCabinet", P(135f, 104f)));
-        _examines.Add(Add(new Inspectable { Caption = "NOTES", Size = S(21f, 15f), DrawBox = false, FirstDialogueId = "level4_notes", FlagToSet = "medical_exam_notes" }, "AdellaineNotes", P(165f, 13f)));
-        _examines.Add(Add(new Inspectable { Caption = "WHITEBOARD", Size = S(23f, 15f), DrawBox = false, FirstDialogueId = "level4_whiteboard", FlagToSet = "medical_exam_whiteboard" }, "Whiteboard", P(75f, 92f)));
-        _adellaine = Add(new Inspectable { Caption = "ADELLAINE", Size = S(20f, 20f), DrawBox = false, FirstDialogueId = "level4_triage_encounter", CharacterSheetPath = CharacterSprite.FrontSpritePath(GameStateManager.Adellaine) }, "Adellaine", P(45f, 92f));
+        _examines.Add(Add(new Inspectable { Caption = "STASIS COT", Size = S(23f, 15f), DrawBox = false, FirstDialogueId = "level4_cot", FlagToSet = "medical_exam_cot" }, "StasisCot", P(55f, 20f)));
+        _examines.Add(Add(new Inspectable { Caption = "NOTES", Size = S(21f, 15f), DrawBox = false, FirstDialogueId = "level4_notes", FlagToSet = "medical_exam_notes" }, "AdellaineNotes", P(180f, 20f)));
+        _examines.Add(Add(new Inspectable { Caption = "WHITEBOARD", Size = S(23f, 15f), DrawBox = false, FirstDialogueId = "level4_whiteboard", FlagToSet = "medical_exam_whiteboard" }, "Whiteboard", P(310f, 20f)));
+        _examines.Add(Add(new Inspectable { Caption = "SUPPLY CABINET", Size = S(23f, 15f), DrawBox = false, FirstDialogueId = "level4_cabinet", FlagToSet = "medical_exam_cabinet" }, "SupplyCabinet", P(410f, 80f)));
+        _adellaine = Add(new Inspectable { Caption = "ADELLAINE", Size = S(20f, 20f), DrawBox = false, FirstDialogueId = "level4_triage_encounter", CharacterSheetPath = CharacterSprite.FrontSpritePath(GameStateManager.Adellaine) }, "Adellaine", P(55f, 60f));
         _adellaine.Hide();
         Add(new Inspectable { Caption = "YORUKA", Size = S(20f, 20f), DrawBox = false, FirstDialogueId = "level4_yoruka",
-            CharacterSheetPath = CharacterSprite.FrontSpritePath(GameStateManager.Yoruka) }, "Yoruka", P(88f, 92f));
-        Add(new ScanMinigame { ContinueDialogueId = "level4_triage_scan_result" }, "ScanMinigame", P(125f, 108f));
+            CharacterSheetPath = CharacterSprite.FrontSpritePath(GameStateManager.Yoruka) }, "Yoruka", P(160f, 60f));
+        Add(new ScanMinigame { ContinueDialogueId = "level4_triage_scan_result" }, "ScanMinigame", P(265f, 70f));
 
         // --- the hall, the sealed gate at its east end, and the side route south ---
         Floor("Business hall", new Vector2(325, 205), new Vector2(295, 81));
