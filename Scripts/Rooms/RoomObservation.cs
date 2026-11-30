@@ -76,7 +76,7 @@ public partial class RoomObservation : Room
         // Scanner A is a weight plate that only an Echo can hold: the player records walking onto it,
         // the Echo stands there for its whole life, and the live player goes on to B and C. The
         // player standing on A does nothing (EchoOnly), and neither does pressing E (plates ignore hands).
-        _consoleA = Add(new Switch { IsPressurePlate = true, StaysOn = false, EchoOnly = true, PlateRadius = 30f }, "ConsoleA", P(320f, 200f));
+        _consoleA = Add(new Switch { IsPressurePlate = true, StaysOn = false, EchoOnly = true, PlateRadius = 12f }, "ConsoleA", P(320f, 200f));
         _consoleB = Add(new Switch { StaysOn = true }, "ConsoleB", P(540f, 200f));
         _consoleC = Add(new Switch { StaysOn = true }, "ConsoleC", P(578f, 200f));
 

@@ -14,7 +14,6 @@ public partial class Room09SectorAlpha : Room
 	private readonly FloorMarker[,] _boardTiles = new FloorMarker[8, 8];
 	private readonly List<FloorMarker> _pillars = new();
 	private readonly List<FloorMarker> _floatingTiles = new();
-	private readonly List<Switch> _gears = new();
 	private readonly bool[] _gearRewound = new bool[5];
 	private readonly float[] _pillarSpeeds = { 0.72f, 0.93f, 1.14f };
 	private readonly Vector2[] _pillarBases = { P(335, 16), P(425, 16), P(515, 16) };
@@ -147,7 +146,7 @@ public partial class Room09SectorAlpha : Room
 		_felixTalked = felixTalked;
 
 		// Each gear completes immediately when interacted with.
-		for (int i = 0; i < _gears.Count; i++)
+		for (int i = 0; i < 5; i++)
 		{
 			string wound = $"level9_gear_{i + 1}_wound";
 			string rewound = $"level9_gear_{i + 1}_rewound";
@@ -242,15 +241,14 @@ public partial class Room09SectorAlpha : Room
 		Add(new Inspectable { Caption = "OVERRIDE LOG (E)", Size = S(30, 22), DrawBox = false, RequiredFlag = "level9_columns_paused",
 			FlagToSet = "level9_variable_3", FirstDialogueId = "level9_variable_three", RepeatDialogueId = "level9_variable_three" }, "VariableThree", P(580, 136));
 
-		// Prototype chamber: the five blue gear pads are separate Echo replay tasks.
+		// Prototype chamber: five gear controls. Just interact with each exclamation mark.
 		Vector2[] gearPoints = { P(455, 202), P(505, 194), P(548, 220), P(528, 276), P(455, 275) };
 		for (int i = 0; i < gearPoints.Length; i++)
 		{
 			int index = i + 1;
-			_gears.Add(Add(new Switch { IsPressurePlate = true, PlateRadius = 24f }, $"GearEchoPad{index}", gearPoints[i]));
 			Add(new GearToggle { Caption = $"WIND GEAR {index} (E)", Size = S(24, 20), DrawBox = false,
-			RequiredFlag = "F10_divergence", FlagToSet = $"level9_gear_{index}_wound", DialogueId = "level9_gear_wound" },
-				$"GearControl{index}", gearPoints[i] + new Vector2(0, 18));
+				RequiredFlag = "F10_divergence", FlagToSet = $"level9_gear_{index}_wound", DialogueId = "level9_gear_wound" },
+				$"GearControl{index}", gearPoints[i]);
 			Add(new FloorMarker { Caption = $"GEAR {index}", Size = S(20, 12), DottedRing = true,
 				Outline = new Color(.33f, .72f, 1f) }, $"GearMarker{index}", gearPoints[i] - new Vector2(20, 12));
 		}

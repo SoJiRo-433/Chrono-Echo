@@ -144,7 +144,9 @@ public partial class RoomAtriumHub : Room
         Wall("EntryEastTop", 184, 292, 6, 22);
         Wall("CorridorNorthWest", 190, 286, 286, 40);
         // Storeroom walls (west entry hall): partition wall at x=50 separates storeroom from entry hall
-        Wall("StoreroomPartition", 50, 292, 6, 60);      // north-south divider
+        // Leave a 24-unit gap (doorway) at the south end so the player can enter/exit
+        Wall("StoreroomPartition", 50, 292, 6, 36);      // north portion only (y=292 to 328)
+        // Gap from y=328 to 352 (24 units) = doorway
         Wall("StoreroomNorth", 8, 286, 42, 6);           // north wall (above entry hall north wall)
         Wall("StoreroomWest", 2, 292, 6, 60);            // west wall (shared with EntryWest)
         // East corridor/walkway: no storeroom at east end anymore
