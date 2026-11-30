@@ -47,6 +47,10 @@ public partial class Switch : Node2D, IInteractable, IHeldInteractable, IUpdatab
     [Export] public bool RequireHeldInteraction { get => _requireHeldInteraction; set => _requireHeldInteraction = value; }
     [Export] public bool PersistActivation { get; set; }
 
+    /// <summary>For a pressure plate: only an Echo can hold it. The live player standing on it does
+    /// nothing, so the player has to leave an Echo behind to keep it down (Level 5, scanner A).</summary>
+    [Export] public bool EchoOnly { get; set; }
+
     /// <summary>Headless validation: force the pressure plate to stay activated without an entity standing on it.</summary>
     [Export] public bool ForceActivatedForTest { get => _forceActivatedForTest; set => _forceActivatedForTest = value; }
 
@@ -156,7 +160,7 @@ public partial class Switch : Node2D, IInteractable, IHeldInteractable, IUpdatab
         {
             // A hidden entity is off the board: an Echo that has decayed releases the plate on the
             // same tick it goes, rather than a tick later when the room gets round to freeing it.
-            bool canPress = entity is Player || entity is Echo;
+            bool canPress = entity is Echo || (!EchoOnly && entity is Player);
             if (canPress && entity.IsAlive && entity.Visible &&
                 entity.WorldPosition.DistanceTo(Position) <= _plateRadius)
             {
