@@ -497,6 +497,7 @@ public partial class Room : Node2D
 		{
 			Player.HealthChanged += RefreshHearts;
 			Player.GameOver += OnPlayerGameOver;
+			GD.Print($"[Room.BuildHud] Connected GameOver signal to Player (Lives: {Player.Lives})");
 			RefreshHearts(Player.Health, Player.MaxHealth);
 		}
 
@@ -578,6 +579,7 @@ public partial class Room : Node2D
 
 	private void OnPlayerGameOver()
 	{
+		GD.Print("[Room.OnPlayerGameOver] GameOver signal received, showing GameOverScreen");
 		if (_gameOverScreen != null) return;   // already showing
 
 		_gameOverScreen = new GameOverScreen();

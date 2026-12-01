@@ -30,7 +30,6 @@ public partial class LaserGrid : Node2D
             float x = BeamPosition(i);
             DrawLine(new Vector2(x, Bounds.Position.Y), new Vector2(x, Bounds.End.Y), new Color(1f, 0.18f, 0.2f, 0.9f), 7f);
         }
-        DrawRect(Bounds, new Color(1f, 0.2f, 0.2f, 0.5f), false, 2f);
     }
 
     /// <summary>Where beam <paramref name="index"/> is right now. The blueprint's arrows point

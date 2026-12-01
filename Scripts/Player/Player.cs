@@ -265,6 +265,7 @@ public partial class Player : Entity
 	public void Respawn()
 	{
 		_lives--;
+		GD.Print($"[Player.Respawn] Lives remaining: {_lives}, IsGameOver: {_isGameOver}");
 		EmitSignal(SignalName.LivesChanged, _lives);
 		SyncLivesToState();
 		GameStateManager.Instance?.CurrentRoom?.ResetLevelFlagsForDeath();
@@ -272,6 +273,7 @@ public partial class Player : Entity
 		if (_lives <= 0)
 		{
 			_isGameOver = true;
+			GD.Print("[Player.Respawn] GAME OVER - emitting GameOver signal");
 			AudioManager.Instance?.StopLoopingSfx();
 			AudioManager.Instance?.PlaySfx(SfxTrack.DeathAudio);
 			_recorder.StopRecording(CurrentRoom != null ? CurrentRoom.LoopClock : 0f, WorldPosition);

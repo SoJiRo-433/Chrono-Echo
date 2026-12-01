@@ -19,6 +19,7 @@ public partial class GameOverScreen : Control
 	public override void _Ready()
 	{
 		Theme = UiHelper.GetTheme();
+		GD.Print("[GameOverScreen._Ready] GameOverScreen created and ready");
 		ProcessMode = ProcessModeEnum.Always;
 		SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 		MouseFilter = MouseFilterEnum.Stop;   // block clicks reaching the game
